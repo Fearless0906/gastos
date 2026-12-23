@@ -6,12 +6,12 @@ import { NestedHeader } from '@/components/app-header';
 import { ScreenBackground } from '@/components/screen-background';
 import { useSession } from '@/auth/session-provider';
 import { useSyncStatus } from '@/sync/sync-provider';
-import { useKubo } from '@/theme/use-kubo';
+import { useGastos } from '@/theme/use-gastos';
 
 export default function RegisterScreen() {
   const { signUp } = useSession();
   const sync = useSyncStatus();
-  const { colors } = useKubo();
+  const { colors } = useGastos();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);

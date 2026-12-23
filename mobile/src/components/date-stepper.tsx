@@ -2,7 +2,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { formatNumericDate, manilaToday, shiftIsoDate } from '@/lib/manila';
-import { useKubo } from '@/theme/use-kubo';
+import { useGastos } from '@/theme/use-gastos';
 
 type Props = {
   value: string;
@@ -10,7 +10,7 @@ type Props = {
 };
 
 export function DateStepper({ value, onChange }: Props) {
-  const { colors } = useKubo();
+  const { colors } = useGastos();
   const today = manilaToday();
   return (
     <View

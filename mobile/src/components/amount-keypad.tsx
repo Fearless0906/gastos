@@ -2,7 +2,7 @@ import { Text, View } from 'react-native';
 
 import { PulseOnChange, ScalePress } from '@/components/motion';
 import { appendPesoKey, backspacePesoDraft, draftToCentavos, formatPhp } from '@/lib/money';
-import { useKubo } from '@/theme/use-kubo';
+import { useGastos } from '@/theme/use-gastos';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫'] as const;
 
@@ -23,7 +23,7 @@ export function AmountKeypad({
   showDisplay = true,
   showKeys = true,
 }: Props) {
-  const { colors } = useKubo();
+  const { colors } = useGastos();
 
   function press(key: (typeof KEYS)[number]) {
     if (key === '⌫') {

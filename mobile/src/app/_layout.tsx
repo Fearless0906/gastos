@@ -15,7 +15,7 @@ import { LockProvider } from '@/lock/lock-provider';
 import { RemindersProvider } from '@/reminders/reminders-provider';
 import { SyncProvider } from '@/sync/sync-provider';
 import { ThemeProvider, useThemePreference } from '@/theme/theme-provider';
-import { kubo } from '@/theme/tokens';
+import { gastos } from '@/theme/tokens';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -38,7 +38,7 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, { failed: bool
     if (this.state.failed) {
       return (
         <MessageState
-          title="Could not open Kubo"
+          title="Could not open Gastos"
           message="The local database failed to load. Try again."
           actionLabel="Retry"
           onAction={() => this.setState({ failed: false })}
@@ -51,7 +51,7 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, { failed: bool
 
 function RootNavigator() {
   const { resolved } = useThemePreference();
-  const colors = resolved === 'dark' ? kubo.dark : kubo.light;
+  const colors = resolved === 'dark' ? gastos.dark : gastos.light;
   useEffect(() => {
     SplashScreen.hideAsync();
   }, []);
@@ -89,7 +89,7 @@ export default function RootLayout() {
     <AppErrorBoundary>
       <SQLiteProvider databaseName="gastos.db" onInit={initializeDatabase}>
         <QueryClientProvider client={queryClient}>
-          <Suspense fallback={<LoadingState label="Opening Kubo" />}>
+          <Suspense fallback={<LoadingState label="Opening Gastos" />}>
             <ThemeProvider>
               <SessionProvider>
                 <SyncProvider>

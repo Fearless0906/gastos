@@ -15,14 +15,14 @@ import { formatPhp, formatPhpCompact, formatPhpThousands } from '@/lib/money';
 import { queryKeys } from '@/lib/query-keys';
 import { useSyncStatus } from '@/sync/sync-provider';
 import { compareWithLastMonth, sixMonthTrend } from '@/lib/reports';
-import { useKubo } from '@/theme/use-kubo';
+import { useGastos } from '@/theme/use-gastos';
 
 const BAR_COLORS = ['#111111', '#8B5A2B', '#2B5F8A', '#C4A15A', '#6B4C9A'];
 
 export default function ReportsScreen() {
   const db = useSQLiteContext();
   const sync = useSyncStatus();
-  const { colors } = useKubo();
+  const { colors } = useGastos();
   const month = monthStart(manilaToday());
   const transactionsQuery = useQuery({
     queryKey: queryKeys.transactions,

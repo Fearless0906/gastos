@@ -4,11 +4,11 @@ import { Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { ScalePress } from '@/components/motion';
 import { formatMonthLabel, manilaToday } from '@/lib/manila';
-import { useKubo } from '@/theme/use-kubo';
+import { useGastos } from '@/theme/use-gastos';
 import { useThemePreference } from '@/theme/theme-provider';
 
 export function AppearancePill() {
-  const { colors } = useKubo();
+  const { colors } = useGastos();
   const { resolved, setPreference } = useThemePreference();
   const label = resolved === 'dark' ? 'Dark' : 'Normal';
 
@@ -39,7 +39,7 @@ export function AppHeader({
   subtitle?: string;
   showBrand?: boolean;
 }) {
-  const { colors } = useKubo();
+  const { colors } = useGastos();
   const month = formatMonthLabel(manilaToday());
 
   return (
@@ -59,7 +59,7 @@ export function AppHeader({
               <Icon name="savings" color={colors.card} size={16} />
             </View>
             <View>
-              <Text style={{ color: colors.ink, fontSize: 18, fontWeight: '700' }}>Kubo</Text>
+              <Text style={{ color: colors.ink, fontSize: 18, fontWeight: '700' }}>Gastos</Text>
               <Text style={{ color: colors.muted, fontSize: 12 }}>{subtitle ?? month}</Text>
             </View>
           </View>
@@ -106,7 +106,7 @@ export function AppHeader({
 }
 
 export function NestedHeader({ title }: { title: string }) {
-  const { colors } = useKubo();
+  const { colors } = useGastos();
   return (
     <View
       style={{

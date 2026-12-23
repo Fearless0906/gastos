@@ -2,7 +2,7 @@ import { Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import type { BudgetWarning } from '@/lib/budgets';
-import { useKubo } from '@/theme/use-kubo';
+import { useGastos } from '@/theme/use-gastos';
 
 export function StatusChip({
   warning,
@@ -11,7 +11,7 @@ export function StatusChip({
   warning: BudgetWarning;
   percent?: number;
 }) {
-  const { colors } = useKubo();
+  const { colors } = useGastos();
   const background =
     warning === 'over' ? colors.dangerSoft : warning === 'near' ? colors.goldSoft : colors.successSoft;
   const foreground =

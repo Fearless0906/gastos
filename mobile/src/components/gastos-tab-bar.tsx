@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
 import { ScalePress } from '@/components/motion';
-import { useKubo } from '@/theme/use-kubo';
+import { useGastos } from '@/theme/use-gastos';
 
 const TABS = [
   { href: '/' as const, label: 'Home', icon: 'home' as const, match: (path: string) => path === '/' },
@@ -36,10 +36,10 @@ const TABS = [
   },
 ];
 
-export function KuboTabBar() {
+export function GastosTabBar() {
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
-  const { colors } = useKubo();
+  const { colors } = useGastos();
   const [pending, setPending] = useState<{ from: string; href: string } | null>(null);
   const activePath = pending && pending.from === pathname ? pending.href : pathname;
   const hide =

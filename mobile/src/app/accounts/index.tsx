@@ -13,12 +13,12 @@ import { calculateAccountBalance } from '@/lib/balances';
 import { ACCOUNT_TYPE_LABELS } from '@/lib/labels';
 import { formatPhp } from '@/lib/money';
 import { queryKeys } from '@/lib/query-keys';
-import { useKubo } from '@/theme/use-kubo';
+import { useGastos } from '@/theme/use-gastos';
 
 export default function AccountsScreen() {
   const db = useSQLiteContext();
   const invalidate = useInvalidateLedger();
-  const { colors } = useKubo();
+  const { colors } = useGastos();
   const accountsQuery = useQuery({
     queryKey: queryKeys.accounts,
     queryFn: () => listAccounts(db),

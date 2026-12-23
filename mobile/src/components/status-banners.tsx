@@ -14,14 +14,14 @@ import { useOffline } from '@/hooks/use-offline';
 import { queryKeys } from '@/lib/query-keys';
 import { useSession } from '@/auth/session-provider';
 import { useSyncStatus } from '@/sync/sync-provider';
-import { useKubo } from '@/theme/use-kubo';
+import { useGastos } from '@/theme/use-gastos';
 
 export function StatusBanners() {
   const db = useSQLiteContext();
   const offline = useOffline();
   const sync = useSyncStatus();
   const { user } = useSession();
-  const { colors } = useKubo();
+  const { colors } = useGastos();
   const statusQuery = useQuery({
     queryKey: queryKeys.syncStatus,
     queryFn: async () => {

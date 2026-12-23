@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FadeInView } from '@/components/motion';
-import { useKubo } from '@/theme/use-kubo';
+import { useGastos } from '@/theme/use-gastos';
 
 export function ScreenBackground({
   children,
@@ -13,7 +13,7 @@ export function ScreenBackground({
   children: ReactNode;
   padded?: boolean;
 }) {
-  const { colors } = useKubo();
+  const { colors } = useGastos();
   const insets = useSafeAreaInsets();
 
   return (

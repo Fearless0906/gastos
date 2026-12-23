@@ -26,7 +26,7 @@ import { queryKeys } from '@/lib/query-keys';
 import { useSyncStatus } from '@/sync/sync-provider';
 import { filterTransactions, groupTransactionsByDay, UNDO_WINDOW_MS } from '@/lib/transactions';
 import type { TransactionFilters, TransactionType } from '@/lib/types';
-import { useKubo } from '@/theme/use-kubo';
+import { useGastos } from '@/theme/use-gastos';
 
 const emptyFilters: TransactionFilters = {
   query: '',
@@ -41,7 +41,7 @@ export default function TransactionsScreen() {
   const db = useSQLiteContext();
   const sync = useSyncStatus();
   const invalidate = useInvalidateLedger();
-  const { colors } = useKubo();
+  const { colors } = useGastos();
   const today = manilaToday();
   const [filters, setFilters] = useState<TransactionFilters>(emptyFilters);
   const [pendingUndo, setPendingUndo] = useState<string | null>(null);

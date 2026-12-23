@@ -26,14 +26,14 @@ import { calculateSafeToSpend } from '@/lib/budgets';
 import { formatNumericDate, manilaToday } from '@/lib/manila';
 import { draftToCentavos, formatPhp } from '@/lib/money';
 import { queryKeys } from '@/lib/query-keys';
-import { useKubo } from '@/theme/use-kubo';
+import { useGastos } from '@/theme/use-gastos';
 
 const QUICK_AMOUNTS = ['50', '100', '250', '500'];
 
 export default function AddExpenseScreen() {
   const db = useSQLiteContext();
   const invalidate = useInvalidateLedger();
-  const { colors } = useKubo();
+  const { colors } = useGastos();
   const accountsQuery = useQuery({
     queryKey: queryKeys.accounts,
     queryFn: () => listAccounts(db),

@@ -32,13 +32,13 @@ import { formatMonthLabel, manilaToday, monthStart } from '@/lib/manila';
 import { centavosToPesoInput, formatPhpCompact, parsePesoInputToCentavos } from '@/lib/money';
 import { queryKeys } from '@/lib/query-keys';
 import { useSyncStatus } from '@/sync/sync-provider';
-import { useKubo } from '@/theme/use-kubo';
+import { useGastos } from '@/theme/use-gastos';
 
 export default function BudgetScreen() {
   const db = useSQLiteContext();
   const sync = useSyncStatus();
   const invalidate = useInvalidateLedger();
-  const { colors } = useKubo();
+  const { colors } = useGastos();
   const today = manilaToday();
   const month = monthStart(today);
   const [drafts, setDrafts] = useState<Record<string, string>>({});

@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import type { BudgetWarning } from '@/lib/budgets';
-import { useKubo } from '@/theme/use-kubo';
+import { useGastos } from '@/theme/use-gastos';
 
 type Props = {
   percent: number;
@@ -12,7 +12,7 @@ type Props = {
 };
 
 export function ProgressBar({ percent, warning, color }: Props) {
-  const { colors } = useKubo();
+  const { colors } = useGastos();
   const width = Math.max(0, Math.min(100, percent));
   const fill =
     color ??

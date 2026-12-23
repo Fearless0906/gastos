@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Kubo",
+    "name": "Gastos",
     "slug": "gastos",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -41,7 +41,7 @@
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "Allow Kubo to unlock with Face ID."
+          "faceIDPermission": "Allow Gastos to unlock with Face ID."
         }
       ]
     ],

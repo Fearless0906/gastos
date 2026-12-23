@@ -11,11 +11,11 @@ import { listAccounts, listCategories, listTransactions } from '@/db/repo';
 import { exportTransactionsCsv } from '@/lib/csv-export';
 import { formatMonthLabel, manilaToday, monthStart, shiftMonth } from '@/lib/manila';
 import { queryKeys } from '@/lib/query-keys';
-import { useKubo } from '@/theme/use-kubo';
+import { useGastos } from '@/theme/use-gastos';
 
 export default function ExportScreen() {
   const db = useSQLiteContext();
-  const { colors } = useKubo();
+  const { colors } = useGastos();
   const [month, setMonth] = useState(monthStart(manilaToday()));
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);

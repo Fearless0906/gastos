@@ -2,7 +2,7 @@ import { ScrollView, Text, View } from 'react-native';
 
 import { CategoryBadge } from '@/components/category-badge';
 import { ScalePress } from '@/components/motion';
-import { useKubo } from '@/theme/use-kubo';
+import { useGastos } from '@/theme/use-gastos';
 
 type Option = { id: string; label: string; color?: string; icon?: string };
 
@@ -14,7 +14,7 @@ type Props = {
 };
 
 export function ChoiceRow({ options, selectedId, onSelect, wrap = false }: Props) {
-  const { colors } = useKubo();
+  const { colors } = useGastos();
 
   const chips = options.map((option) => {
     const selected = option.id === selectedId;

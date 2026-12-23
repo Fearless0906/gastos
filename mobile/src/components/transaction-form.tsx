@@ -12,7 +12,7 @@ import { manilaToday } from '@/lib/manila';
 import { centavosToPesoInput, draftToCentavos, formatPhp } from '@/lib/money';
 import { queryKeys } from '@/lib/query-keys';
 import type { Transaction, TransactionType } from '@/lib/types';
-import { useKubo } from '@/theme/use-kubo';
+import { useGastos } from '@/theme/use-gastos';
 
 type Props = {
   type: TransactionType;
@@ -30,7 +30,7 @@ type Props = {
 
 export function TransactionForm({ type, initial, submitLabel, onSubmit }: Props) {
   const db = useSQLiteContext();
-  const { colors } = useKubo();
+  const { colors } = useGastos();
   const accountsQuery = useQuery({
     queryKey: queryKeys.accounts,
     queryFn: () => listAccounts(db),

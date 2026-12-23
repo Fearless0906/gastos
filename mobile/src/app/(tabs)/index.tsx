@@ -30,12 +30,12 @@ import { formatDayHeading, manilaToday, monthStart } from '@/lib/manila';
 import { formatPhp, formatPhpCompact } from '@/lib/money';
 import { queryKeys } from '@/lib/query-keys';
 import { useSyncStatus } from '@/sync/sync-provider';
-import { useKubo } from '@/theme/use-kubo';
+import { useGastos } from '@/theme/use-gastos';
 
 export default function HomeScreen() {
   const db = useSQLiteContext();
   const sync = useSyncStatus();
-  const { colors } = useKubo();
+  const { colors } = useGastos();
   const today = manilaToday();
   const month = monthStart(today);
   const transactionsQuery = useQuery({
