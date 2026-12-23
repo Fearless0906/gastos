@@ -1,4 +1,4 @@
-export const DATABASE_VERSION = 1;
+export const DATABASE_VERSION = 2;
 
 export const SCHEMA_SQL = `
 PRAGMA foreign_keys = ON;
@@ -97,4 +97,20 @@ CREATE UNIQUE INDEX IF NOT EXISTS budgets_owner_category_month_active
 CREATE INDEX IF NOT EXISTS recurring_owner_due
   ON recurring_transactions (owner, deleted_at, active, next_due_date);
 CREATE INDEX IF NOT EXISTS recurring_owner_account ON recurring_transactions (owner, account);
+
+CREATE TABLE IF NOT EXISTS sync_conflicts (
+  id TEXT PRIMARY KEY NOT NULL,
+  entity TEXT NOT NULL,
+  record_id TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+`;
+
+export const SCHEMA_V2_SQL = `
+CREATE TABLE IF NOT EXISTS sync_conflicts (
+  id TEXT PRIMARY KEY NOT NULL,
+  entity TEXT NOT NULL,
+  record_id TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
 `;

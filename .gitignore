@@ -12,6 +12,7 @@ mobile/.expo/
 mobile/dist/
 mobile/web-build/
 mobile/*.tsbuildinfo
+mobile/.env
 
 # OS
 .DS_Store

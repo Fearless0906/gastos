@@ -1,19 +1,22 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 
-import { LoadingState, MessageState, OfflineBanner } from '@/components/screen-state';
+import { useSession } from '@/auth/session-provider';
+import { LoadingState, MessageState } from '@/components/screen-state';
+import { StatusBanners } from '@/components/status-banners';
 import { listAccounts, listCategories } from '@/db/repo';
-import { useOffline } from '@/hooks/use-offline';
 import { queryKeys } from '@/lib/query-keys';
+import { useSyncStatus } from '@/sync/sync-provider';
 import { useThemePreference } from '@/theme/theme-provider';
 import type { ThemePreference } from '@/lib/types';
 
 export default function SettingsScreen() {
   const db = useSQLiteContext();
-  const offline = useOffline();
   const { preference, setPreference } = useThemePreference();
+  const { user, signOut } = useSession();
+  const sync = useSyncStatus();
   const accountsQuery = useQuery({
     queryKey: queryKeys.accounts,
     queryFn: () => listAccounts(db),
@@ -48,11 +51,48 @@ export default function SettingsScreen() {
 
   return (
     <View className="flex-1 bg-ink-50 dark:bg-ink-900">
-      <OfflineBanner visible={offline} />
-      <ScrollView className="flex-1 px-4" contentContainerClassName="pb-8 pt-3">
+      <StatusBanners />
+      <ScrollView
+        className="flex-1 px-4"
+        contentContainerClassName="pb-8 pt-3"
+        refreshControl={
+          <RefreshControl refreshing={sync.syncing} onRefresh={() => sync.syncNow()} />
+        }>
+        <View className="rounded-2xl bg-white px-4 py-4 dark:bg-ink-700">
+          <Text className="text-base font-medium text-ink-900 dark:text-ink-50">Account</Text>
+          {user ? (
+            <>
+              <Text className="mt-1 text-sm text-ink-700 dark:text-ink-100">{user.email}</Text>
+              <Pressable
+                onPress={async () => {
+                  await signOut();
+                }}
+                className="mt-4 items-center rounded-full bg-peso py-3 dark:bg-peso-dark">
+                <Text className="font-semibold text-white dark:text-ink-900">Log out</Text>
+              </Pressable>
+            </>
+          ) : (
+            <>
+              <Text className="mt-1 text-sm text-ink-700 dark:text-ink-100">
+                Log in to sync this device with the server. Local records stay available offline.
+              </Text>
+              <Pressable
+                onPress={() => router.push('/login')}
+                className="mt-4 items-center rounded-full bg-peso py-3 dark:bg-peso-dark">
+                <Text className="font-semibold text-white dark:text-ink-900">Log in</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => router.push('/register')}
+                className="mt-3 items-center rounded-full bg-white py-3 dark:bg-ink-900">
+                <Text className="font-medium text-ink-900 dark:text-ink-50">Create account</Text>
+              </Pressable>
+            </>
+          )}
+        </View>
+
         <Pressable
           onPress={() => router.push('/accounts')}
-          className="rounded-2xl bg-white px-4 py-4 dark:bg-ink-700">
+          className="mt-3 rounded-2xl bg-white px-4 py-4 dark:bg-ink-700">
           <Text className="text-base font-medium text-ink-900 dark:text-ink-50">Accounts</Text>
           <Text className="mt-1 text-sm text-ink-700 dark:text-ink-100">
             {(accountsQuery.data ?? []).length === 0

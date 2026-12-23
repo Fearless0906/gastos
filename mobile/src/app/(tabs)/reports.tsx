@@ -1,19 +1,20 @@
 import { useQuery } from '@tanstack/react-query';
 import { useSQLiteContext } from 'expo-sqlite';
-import { ScrollView, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, Text, View } from 'react-native';
 
-import { LoadingState, MessageState, OfflineBanner } from '@/components/screen-state';
+import { LoadingState, MessageState } from '@/components/screen-state';
+import { StatusBanners } from '@/components/status-banners';
 import { listCategories, listTransactions } from '@/db/repo';
-import { useOffline } from '@/hooks/use-offline';
 import { spendingByCategory } from '@/lib/budgets';
 import { formatMonthLabel, manilaToday, monthStart } from '@/lib/manila';
 import { formatPhp } from '@/lib/money';
 import { queryKeys } from '@/lib/query-keys';
+import { useSyncStatus } from '@/sync/sync-provider';
 import { compareWithLastMonth, sixMonthTrend } from '@/lib/reports';
 
 export default function ReportsScreen() {
   const db = useSQLiteContext();
-  const offline = useOffline();
+  const sync = useSyncStatus();
   const month = monthStart(manilaToday());
   const transactionsQuery = useQuery({
     queryKey: queryKeys.transactions,
@@ -56,8 +57,13 @@ export default function ReportsScreen() {
 
   return (
     <View className="flex-1 bg-ink-50 dark:bg-ink-900">
-      <OfflineBanner visible={offline} />
-      <ScrollView className="flex-1 px-4" contentContainerClassName="pb-8 pt-3">
+      <StatusBanners />
+      <ScrollView
+        className="flex-1 px-4"
+        contentContainerClassName="pb-8 pt-3"
+        refreshControl={
+          <RefreshControl refreshing={sync.syncing} onRefresh={() => sync.syncNow()} />
+        }>
         <Text className="text-base font-semibold text-ink-900 dark:text-ink-50">
           {formatMonthLabel(month)}
         </Text>

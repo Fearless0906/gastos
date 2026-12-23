@@ -3,10 +3,10 @@ import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
-import { LoadingState, MessageState, OfflineBanner } from '@/components/screen-state';
+import { LoadingState, MessageState } from '@/components/screen-state';
+import { StatusBanners } from '@/components/status-banners';
 import { listAccounts, listAllTransactions, softDeleteAccount } from '@/db/repo';
 import { useInvalidateLedger } from '@/hooks/use-invalidate';
-import { useOffline } from '@/hooks/use-offline';
 import { calculateAccountBalance } from '@/lib/balances';
 import { ACCOUNT_TYPE_LABELS } from '@/lib/labels';
 import { formatPhp } from '@/lib/money';
@@ -14,7 +14,6 @@ import { queryKeys } from '@/lib/query-keys';
 
 export default function AccountsScreen() {
   const db = useSQLiteContext();
-  const offline = useOffline();
   const invalidate = useInvalidateLedger();
   const accountsQuery = useQuery({
     queryKey: queryKeys.accounts,
@@ -51,7 +50,7 @@ export default function AccountsScreen() {
 
   return (
     <View className="flex-1 bg-ink-50 dark:bg-ink-900">
-      <OfflineBanner visible={offline} />
+      <StatusBanners />
       <ScrollView className="flex-1 px-4" contentContainerClassName="pb-8 pt-3">
         <Pressable
           onPress={() => router.push('/accounts/form')}

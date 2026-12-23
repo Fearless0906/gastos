@@ -15,6 +15,7 @@ export function useInvalidateLedger() {
       client.invalidateQueries({ queryKey: queryKeys.budgets }),
       client.invalidateQueries({ queryKey: queryKeys.budgetsAll }),
       client.invalidateQueries({ queryKey: queryKeys.lastAccount }),
+      client.invalidateQueries({ queryKey: queryKeys.syncStatus }),
     ]);
   };
 }

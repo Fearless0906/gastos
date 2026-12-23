@@ -7,7 +7,8 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { AmountKeypad } from '@/components/amount-keypad';
 import { ChoiceRow } from '@/components/choice-row';
 import { DateStepper } from '@/components/date-stepper';
-import { LoadingState, MessageState, OfflineBanner } from '@/components/screen-state';
+import { LoadingState, MessageState } from '@/components/screen-state';
+import { StatusBanners } from '@/components/status-banners';
 import {
   getLastAccountId,
   listAccounts,
@@ -16,14 +17,12 @@ import {
   setLastAccountId,
 } from '@/db/repo';
 import { useInvalidateLedger } from '@/hooks/use-invalidate';
-import { useOffline } from '@/hooks/use-offline';
 import { manilaToday } from '@/lib/manila';
 import { draftToCentavos } from '@/lib/money';
 import { queryKeys } from '@/lib/query-keys';
 
 export default function AddExpenseScreen() {
   const db = useSQLiteContext();
-  const offline = useOffline();
   const invalidate = useInvalidateLedger();
   const accountsQuery = useQuery({
     queryKey: queryKeys.accounts,
@@ -112,7 +111,7 @@ export default function AddExpenseScreen() {
   if ((accountsQuery.data ?? []).length === 0) {
     return (
       <View className="flex-1 bg-ink-50 dark:bg-ink-900">
-        <OfflineBanner visible={offline} />
+        <StatusBanners />
         <MessageState
           title="Add an account first"
           message="Expenses need an account. Create cash, bank, e-wallet, or a credit card."
@@ -125,7 +124,7 @@ export default function AddExpenseScreen() {
   if (expenseCategories.length === 0) {
     return (
       <View className="flex-1 bg-ink-50 dark:bg-ink-900">
-        <OfflineBanner visible={offline} />
+        <StatusBanners />
         <MessageState
           title="No expense categories"
           message="Create an expense category before adding an expense."
@@ -138,7 +137,7 @@ export default function AddExpenseScreen() {
 
   return (
     <View className="flex-1 bg-ink-50 dark:bg-ink-900">
-      <OfflineBanner visible={offline} />
+      <StatusBanners />
       <ScrollView className="flex-1 px-4" contentContainerClassName="pb-8 pt-3">
         <AmountKeypad
           draft={amountDraft}

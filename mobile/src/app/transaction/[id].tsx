@@ -3,15 +3,14 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Pressable, Text, View } from 'react-native';
 
-import { LoadingState, MessageState, OfflineBanner } from '@/components/screen-state';
+import { LoadingState, MessageState } from '@/components/screen-state';
+import { StatusBanners } from '@/components/status-banners';
 import { TransactionForm } from '@/components/transaction-form';
 import { getTransaction, saveTransaction, softDeleteTransaction } from '@/db/repo';
 import { useInvalidateLedger } from '@/hooks/use-invalidate';
-import { useOffline } from '@/hooks/use-offline';
 
 export default function EditTransactionScreen() {
   const db = useSQLiteContext();
-  const offline = useOffline();
   const invalidate = useInvalidateLedger();
   const { id } = useLocalSearchParams<{ id: string }>();
   const query = useQuery({
@@ -52,7 +51,7 @@ export default function EditTransactionScreen() {
 
   return (
     <View className="flex-1 bg-ink-50 dark:bg-ink-900">
-      <OfflineBanner visible={offline} />
+      <StatusBanners />
       <TransactionForm
         type={query.data.type}
         initial={query.data}

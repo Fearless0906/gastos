@@ -8,10 +8,10 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { z } from 'zod';
 
 import { ChoiceRow } from '@/components/choice-row';
-import { LoadingState, MessageState, OfflineBanner } from '@/components/screen-state';
+import { LoadingState, MessageState } from '@/components/screen-state';
+import { StatusBanners } from '@/components/status-banners';
 import { getAccount, saveAccount } from '@/db/repo';
 import { useInvalidateLedger } from '@/hooks/use-invalidate';
-import { useOffline } from '@/hooks/use-offline';
 import {
   centavosToPesoInput,
   parseNonNegativePesosToCentavos,
@@ -30,7 +30,6 @@ type FormValues = z.infer<typeof schema>;
 
 export default function AccountFormScreen() {
   const db = useSQLiteContext();
-  const offline = useOffline();
   const invalidate = useInvalidateLedger();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const accountQuery = useQuery({
@@ -95,7 +94,7 @@ export default function AccountFormScreen() {
 
   return (
     <View className="flex-1 bg-ink-50 dark:bg-ink-900">
-      <OfflineBanner visible={offline} />
+      <StatusBanners />
       <ScrollView className="flex-1 px-4" contentContainerClassName="pb-8 pt-3">
         <Text className="text-sm font-medium text-ink-700 dark:text-ink-100">Name</Text>
         <Controller

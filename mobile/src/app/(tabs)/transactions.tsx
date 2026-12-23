@@ -2,10 +2,11 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { ChoiceRow } from '@/components/choice-row';
-import { LoadingState, MessageState, OfflineBanner } from '@/components/screen-state';
+import { LoadingState, MessageState } from '@/components/screen-state';
+import { StatusBanners } from '@/components/status-banners';
 import {
   listAccounts,
   listCategories,
@@ -14,10 +15,10 @@ import {
   softDeleteTransaction,
 } from '@/db/repo';
 import { useInvalidateLedger } from '@/hooks/use-invalidate';
-import { useOffline } from '@/hooks/use-offline';
 import { formatDayHeading, manilaToday } from '@/lib/manila';
 import { formatPhp } from '@/lib/money';
 import { queryKeys } from '@/lib/query-keys';
+import { useSyncStatus } from '@/sync/sync-provider';
 import { filterTransactions, groupTransactionsByDay, UNDO_WINDOW_MS } from '@/lib/transactions';
 import type { TransactionFilters, TransactionType } from '@/lib/types';
 
@@ -32,7 +33,7 @@ const emptyFilters: TransactionFilters = {
 
 export default function TransactionsScreen() {
   const db = useSQLiteContext();
-  const offline = useOffline();
+  const sync = useSyncStatus();
   const invalidate = useInvalidateLedger();
   const today = manilaToday();
   const [filters, setFilters] = useState<TransactionFilters>(emptyFilters);
@@ -113,8 +114,13 @@ export default function TransactionsScreen() {
 
   return (
     <View className="flex-1 bg-ink-50 dark:bg-ink-900">
-      <OfflineBanner visible={offline} />
-      <ScrollView className="flex-1 px-4" contentContainerClassName="pb-24 pt-3">
+      <StatusBanners />
+      <ScrollView
+        className="flex-1 px-4"
+        contentContainerClassName="pb-24 pt-3"
+        refreshControl={
+          <RefreshControl refreshing={sync.syncing} onRefresh={() => sync.syncNow()} />
+        }>
         <View className="flex-row gap-2">
           <Pressable
             onPress={() => router.push('/income')}

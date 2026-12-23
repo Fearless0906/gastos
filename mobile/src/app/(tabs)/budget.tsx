@@ -1,10 +1,11 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { ProgressBar } from '@/components/progress-bar';
-import { LoadingState, MessageState, OfflineBanner } from '@/components/screen-state';
+import { LoadingState, MessageState } from '@/components/screen-state';
+import { StatusBanners } from '@/components/status-banners';
 import {
   copyLastMonthBudgets,
   listBudgets,
@@ -14,7 +15,6 @@ import {
   softDeleteBudget,
 } from '@/db/repo';
 import { useInvalidateLedger } from '@/hooks/use-invalidate';
-import { useOffline } from '@/hooks/use-offline';
 import {
   budgetWarningIcon,
   budgetWarningLabel,
@@ -25,10 +25,11 @@ import {
 import { formatMonthLabel, manilaToday, monthStart } from '@/lib/manila';
 import { centavosToPesoInput, formatPhp, parsePesoInputToCentavos } from '@/lib/money';
 import { queryKeys } from '@/lib/query-keys';
+import { useSyncStatus } from '@/sync/sync-provider';
 
 export default function BudgetScreen() {
   const db = useSQLiteContext();
-  const offline = useOffline();
+  const sync = useSyncStatus();
   const invalidate = useInvalidateLedger();
   const today = manilaToday();
   const month = monthStart(today);
@@ -129,8 +130,13 @@ export default function BudgetScreen() {
 
   return (
     <View className="flex-1 bg-ink-50 dark:bg-ink-900">
-      <OfflineBanner visible={offline} />
-      <ScrollView className="flex-1 px-4" contentContainerClassName="pb-8 pt-3">
+      <StatusBanners />
+      <ScrollView
+        className="flex-1 px-4"
+        contentContainerClassName="pb-8 pt-3"
+        refreshControl={
+          <RefreshControl refreshing={sync.syncing} onRefresh={() => sync.syncNow()} />
+        }>
         <Text className="text-sm text-ink-700 dark:text-ink-100">{formatMonthLabel(month)}</Text>
         <Pressable
           onPress={() => copyMutation.mutate()}

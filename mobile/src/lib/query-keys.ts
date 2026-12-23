@@ -9,4 +9,5 @@ export const queryKeys = {
   budgetsAll: ['budgets', 'all'] as const,
   lastAccount: ['last-account'] as const,
   theme: ['theme'] as const,
+  syncStatus: ['sync-status'] as const,
 };

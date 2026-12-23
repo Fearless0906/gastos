@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import { ensureLocalOwner, getPreference, setPreference } from '@/db/migrate';
+import { getCurrentOwnerId, getPreference, setPreference } from '@/db/migrate';
 import { lastMonthBudgetCopies } from '@/lib/budgets';
 import { createId } from '@/lib/ids';
 import { monthStart, nowIso } from '@/lib/manila';
@@ -20,7 +20,7 @@ const LAST_ACCOUNT_KEY = 'last_account_id';
 const THEME_KEY = 'theme';
 
 export async function getOwnerId(db: SQLiteDatabase): Promise<string> {
-  return ensureLocalOwner(db);
+  return getCurrentOwnerId(db);
 }
 
 export async function listAccounts(db: SQLiteDatabase, includeDeleted = false): Promise<Account[]> {

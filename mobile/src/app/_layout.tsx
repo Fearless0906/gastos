@@ -7,8 +7,10 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { Component, Suspense, useEffect, type ReactNode } from 'react';
 
+import { SessionProvider } from '@/auth/session-provider';
 import { LoadingState, MessageState } from '@/components/screen-state';
 import { initializeDatabase } from '@/db/migrate';
+import { SyncProvider } from '@/sync/sync-provider';
 import { ThemeProvider, useThemePreference } from '@/theme/theme-provider';
 
 SplashScreen.preventAutoHideAsync();
@@ -67,6 +69,8 @@ function RootNavigator() {
         <Stack.Screen name="transaction/[id]" options={{ title: 'Edit transaction' }} />
         <Stack.Screen name="income" options={{ title: 'Add income' }} />
         <Stack.Screen name="transfer" options={{ title: 'Add transfer' }} />
+        <Stack.Screen name="login" options={{ title: 'Log in' }} />
+        <Stack.Screen name="register" options={{ title: 'Create account' }} />
       </Stack>
     </>
   );
@@ -79,7 +83,11 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <Suspense fallback={<LoadingState label="Opening Gastos" />}>
             <ThemeProvider>
-              <RootNavigator />
+              <SessionProvider>
+                <SyncProvider>
+                  <RootNavigator />
+                </SyncProvider>
+              </SessionProvider>
             </ThemeProvider>
           </Suspense>
         </QueryClientProvider>
