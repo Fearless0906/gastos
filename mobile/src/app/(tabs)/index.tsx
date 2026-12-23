@@ -185,7 +185,9 @@ export default function AddExpenseScreen() {
           className="mt-2 rounded-2xl bg-white px-4 py-3 text-base text-ink-900 dark:bg-ink-900 dark:text-ink-50"
         />
 
-        {error ? <Text className="mt-3 text-sm text-red-700 dark:text-red-300">{error}</Text> : null}
+        {error && !(error === 'Choose a category.' && categoryId) ? (
+          <Text className="mt-3 text-sm text-red-700 dark:text-red-300">{error}</Text>
+        ) : null}
         {saved ? (
           <Text className="mt-3 text-sm text-peso dark:text-peso-dark">Expense saved.</Text>
         ) : null}
