@@ -85,6 +85,28 @@ export function formatPhp(centavos: number): string {
   return `${sign}₱${grouped}.${cents.toString().padStart(2, '0')}`;
 }
 
+export function formatPhpCompact(centavos: number): string {
+  const amount = assertCentavos(centavos);
+  if (amount % 100 === 0) {
+    const sign = amount < 0 ? '-' : '';
+    const pesos = Math.abs(amount) / 100;
+    const grouped = pesos.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return `${sign}₱${grouped}`;
+  }
+  return formatPhp(amount);
+}
+
+export function formatPhpThousands(centavos: number): string {
+  const amount = assertCentavos(centavos);
+  const pesos = amount / 100;
+  if (Math.abs(pesos) >= 1000) {
+    const thousands = pesos / 1000;
+    const rounded = Math.round(thousands * 10) / 10;
+    return `₱${rounded.toFixed(1).replace(/\.0$/, '')}k`;
+  }
+  return formatPhpCompact(amount);
+}
+
 export function appendPesoKey(draft: string, key: string): string {
   if (key === '.') {
     if (draft.includes('.')) {

@@ -1,18 +1,21 @@
 import { useQuery } from '@tanstack/react-query';
-import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
+import { NestedHeader } from '@/components/app-header';
 import { LoadingState, MessageState } from '@/components/screen-state';
+import { ScreenBackground } from '@/components/screen-background';
 import { StatusBanners } from '@/components/status-banners';
 import { listAccounts, listCategories, listTransactions } from '@/db/repo';
 import { exportTransactionsCsv } from '@/lib/csv-export';
 import { formatMonthLabel, manilaToday, monthStart, shiftMonth } from '@/lib/manila';
 import { queryKeys } from '@/lib/query-keys';
+import { useKubo } from '@/theme/use-kubo';
 
 export default function ExportScreen() {
   const db = useSQLiteContext();
+  const { colors } = useKubo();
   const [month, setMonth] = useState(monthStart(manilaToday()));
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -50,31 +53,37 @@ export default function ExportScreen() {
   }
 
   return (
-    <View className="flex-1 bg-ink-50 dark:bg-ink-900">
+    <ScreenBackground>
+      <NestedHeader title="CSV export" />
       <StatusBanners />
-      <ScrollView className="flex-1 px-4" contentContainerClassName="pb-8 pt-3">
-        <Pressable onPress={() => router.replace('/settings')} className="mb-3">
-          <Text className="text-sm font-medium text-peso dark:text-peso-dark">Back to Settings</Text>
-        </Pressable>
-        <Text className="text-sm text-ink-700 dark:text-ink-100">
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32, paddingTop: 8 }}>
+        <Text style={{ color: colors.muted }}>
           Export transactions for one Asia/Manila month. Amounts are pesos with two decimals. Deleted
           rows are left out.
         </Text>
-        <View className="mt-4 flex-row items-center justify-between rounded-2xl bg-white px-3 py-3 dark:bg-ink-700">
-          <Pressable onPress={() => setMonth(shiftMonth(month, -1))} className="px-3 py-2">
-            <Text className="text-lg text-ink-900 dark:text-ink-50">‹</Text>
+        <View
+          style={{
+            marginTop: 16,
+            backgroundColor: colors.card,
+            borderRadius: 18,
+            paddingHorizontal: 12,
+            paddingVertical: 12,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}>
+          <Pressable onPress={() => setMonth(shiftMonth(month, -1))} style={{ padding: 8 }}>
+            <Text style={{ color: colors.ink, fontSize: 18 }}>‹</Text>
           </Pressable>
-          <Text className="text-base font-medium text-ink-900 dark:text-ink-50">
-            {formatMonthLabel(month)}
-          </Text>
-          <Pressable onPress={() => setMonth(shiftMonth(month, 1))} className="px-3 py-2">
-            <Text className="text-lg text-ink-900 dark:text-ink-50">›</Text>
+          <Text style={{ color: colors.ink, fontWeight: '700' }}>{formatMonthLabel(month)}</Text>
+          <Pressable onPress={() => setMonth(shiftMonth(month, 1))} style={{ padding: 8 }}>
+            <Text style={{ color: colors.ink, fontSize: 18 }}>›</Text>
           </Pressable>
         </View>
-        {error ? <Text className="mt-3 text-sm text-red-700">{error}</Text> : null}
-        {message ? (
-          <Text className="mt-3 text-sm text-ink-700 dark:text-ink-100">{message}</Text>
-        ) : null}
+        {error ? <Text style={{ marginTop: 12, color: colors.danger }}>{error}</Text> : null}
+        {message ? <Text style={{ marginTop: 12, color: colors.muted }}>{message}</Text> : null}
         <Pressable
           onPress={async () => {
             setBusy(true);
@@ -94,12 +103,18 @@ export default function ExportScreen() {
               setBusy(false);
             }
           }}
-          className="mt-6 items-center rounded-full bg-peso py-4 dark:bg-peso-dark">
-          <Text className="font-semibold text-white dark:text-ink-900">
+          style={{
+            marginTop: 20,
+            backgroundColor: colors.black,
+            borderRadius: 999,
+            paddingVertical: 16,
+            alignItems: 'center',
+          }}>
+          <Text style={{ color: colors.card, fontWeight: '700' }}>
             {busy ? 'Exporting…' : 'Export CSV'}
           </Text>
         </Pressable>
       </ScrollView>
-    </View>
+    </ScreenBackground>
   );
 }

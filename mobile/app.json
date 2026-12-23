@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Gastos",
+    "name": "Kubo",
     "slug": "gastos",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -29,7 +29,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#1F6B4A",
+          "backgroundColor": "#D5E3F4",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
@@ -41,7 +41,7 @@
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "Allow Gastos to unlock with Face ID."
+          "faceIDPermission": "Allow Kubo to unlock with Face ID."
         }
       ]
     ],

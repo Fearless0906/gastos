@@ -14,6 +14,7 @@ import { LockProvider } from '@/lock/lock-provider';
 import { RemindersProvider } from '@/reminders/reminders-provider';
 import { SyncProvider } from '@/sync/sync-provider';
 import { ThemeProvider, useThemePreference } from '@/theme/theme-provider';
+import { kubo } from '@/theme/tokens';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -36,7 +37,7 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, { failed: bool
     if (this.state.failed) {
       return (
         <MessageState
-          title="Could not open Gastos"
+          title="Could not open Kubo"
           message="The local database failed to load. Try again."
           actionLabel="Retry"
           onAction={() => this.setState({ failed: false })}
@@ -49,6 +50,7 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, { failed: bool
 
 function RootNavigator() {
   const { resolved } = useThemePreference();
+  const colors = resolved === 'dark' ? kubo.dark : kubo.light;
   useEffect(() => {
     SplashScreen.hideAsync();
   }, []);
@@ -58,24 +60,22 @@ function RootNavigator() {
       <StatusBar style={resolved === 'dark' ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
-          headerShadowVisible: false,
-          headerStyle: { backgroundColor: resolved === 'dark' ? '#1C2420' : '#F6F4F0' },
-          headerTintColor: resolved === 'dark' ? '#F6F4F0' : '#1C2420',
-          contentStyle: { backgroundColor: resolved === 'dark' ? '#1C2420' : '#F6F4F0' },
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.gradient[0] },
         }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="accounts/index" options={{ title: 'Accounts' }} />
-        <Stack.Screen name="accounts/form" options={{ title: 'Account' }} />
-        <Stack.Screen name="categories/index" options={{ title: 'Categories' }} />
-        <Stack.Screen name="categories/form" options={{ title: 'Category' }} />
-        <Stack.Screen name="transaction/[id]" options={{ title: 'Edit transaction' }} />
-        <Stack.Screen name="income" options={{ title: 'Add income' }} />
-        <Stack.Screen name="transfer" options={{ title: 'Add transfer' }} />
-        <Stack.Screen name="login" options={{ title: 'Log in' }} />
-        <Stack.Screen name="register" options={{ title: 'Create account' }} />
-        <Stack.Screen name="bills/form" options={{ title: 'Bill' }} />
-        <Stack.Screen name="export" options={{ title: 'CSV export' }} />
-        <Stack.Screen name="lock" options={{ title: 'App lock' }} />
+        <Stack.Screen name="accounts/index" />
+        <Stack.Screen name="accounts/form" />
+        <Stack.Screen name="categories/index" />
+        <Stack.Screen name="categories/form" />
+        <Stack.Screen name="transaction/[id]" />
+        <Stack.Screen name="income" />
+        <Stack.Screen name="transfer" />
+        <Stack.Screen name="login" />
+        <Stack.Screen name="register" />
+        <Stack.Screen name="bills/form" />
+        <Stack.Screen name="export" />
+        <Stack.Screen name="lock" />
       </Stack>
     </>
   );
@@ -86,7 +86,7 @@ export default function RootLayout() {
     <AppErrorBoundary>
       <SQLiteProvider databaseName="gastos.db" onInit={initializeDatabase}>
         <QueryClientProvider client={queryClient}>
-          <Suspense fallback={<LoadingState label="Opening Gastos" />}>
+          <Suspense fallback={<LoadingState label="Opening Kubo" />}>
             <ThemeProvider>
               <SessionProvider>
                 <SyncProvider>

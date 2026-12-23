@@ -1,22 +1,75 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { Pressable, RefreshControl, ScrollView, Switch, Text, View } from 'react-native';
 
-import { useSession } from '@/auth/session-provider';
+import { NestedHeader } from '@/components/app-header';
+import { Icon } from '@/components/icon';
 import { LoadingState, MessageState } from '@/components/screen-state';
+import { ScreenBackground } from '@/components/screen-background';
 import { StatusBanners } from '@/components/status-banners';
 import { listAccounts, listCategories } from '@/db/repo';
 import { queryKeys } from '@/lib/query-keys';
+import { useSession } from '@/auth/session-provider';
+import { useAppLock } from '@/lock/lock-provider';
 import { useSyncStatus } from '@/sync/sync-provider';
 import { useThemePreference } from '@/theme/theme-provider';
-import type { ThemePreference } from '@/lib/types';
+import { useKubo } from '@/theme/use-kubo';
+
+function SettingsRow({
+  icon,
+  iconBg,
+  title,
+  subtitle,
+  onPress,
+  trailing,
+}: {
+  icon: Parameters<typeof Icon>[0]['name'];
+  iconBg: string;
+  title: string;
+  subtitle: string;
+  onPress?: () => void;
+  trailing?: ReactNode;
+}) {
+  const { colors } = useKubo();
+  return (
+    <Pressable
+      onPress={onPress}
+      style={{
+        paddingHorizontal: 14,
+        paddingVertical: 14,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+      }}>
+      <View
+        style={{
+          width: 40,
+          height: 40,
+          borderRadius: 20,
+          backgroundColor: iconBg,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}>
+        <Icon name={icon} color={colors.ink} size={18} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: colors.ink, fontWeight: '700' }}>{title}</Text>
+        <Text style={{ color: colors.muted, marginTop: 2, fontSize: 13 }}>{subtitle}</Text>
+      </View>
+      {trailing ?? <Icon name="chevron" color={colors.muted} size={16} />}
+    </Pressable>
+  );
+}
 
 export default function SettingsScreen() {
   const db = useSQLiteContext();
-  const { preference, setPreference } = useThemePreference();
+  const { resolved, setPreference } = useThemePreference();
   const { user, signOut } = useSession();
+  const lock = useAppLock();
   const sync = useSyncStatus();
+  const { colors } = useKubo();
   const accountsQuery = useQuery({
     queryKey: queryKeys.accounts,
     queryFn: () => listAccounts(db),
@@ -43,115 +96,150 @@ export default function SettingsScreen() {
     );
   }
 
-  const themes: { id: ThemePreference; label: string }[] = [
-    { id: 'light', label: 'Light' },
-    { id: 'dark', label: 'Dark' },
-    { id: 'system', label: 'System' },
-  ];
+  const accounts = accountsQuery.data ?? [];
+  const categories = categoriesQuery.data ?? [];
 
   return (
-    <View className="flex-1 bg-ink-50 dark:bg-ink-900">
+    <ScreenBackground>
+      <NestedHeader title="Settings" />
       <StatusBanners />
       <ScrollView
-        className="flex-1 px-4"
-        contentContainerClassName="pb-8 pt-3"
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32, paddingTop: 8 }}
         refreshControl={
           <RefreshControl refreshing={sync.syncing} onRefresh={() => sync.syncNow()} />
         }>
-        <View className="rounded-2xl bg-white px-4 py-4 dark:bg-ink-700">
-          <Text className="text-base font-medium text-ink-900 dark:text-ink-50">Account</Text>
-          {user ? (
-            <>
-              <Text className="mt-1 text-sm text-ink-700 dark:text-ink-100">{user.email}</Text>
-              <Pressable
-                onPress={async () => {
-                  await signOut();
-                }}
-                className="mt-4 items-center rounded-full bg-peso py-3 dark:bg-peso-dark">
-                <Text className="font-semibold text-white dark:text-ink-900">Log out</Text>
-              </Pressable>
-            </>
-          ) : (
-            <>
-              <Text className="mt-1 text-sm text-ink-700 dark:text-ink-100">
-                Log in to sync this device with the server. Local records stay available offline.
-              </Text>
-              <Pressable
-                onPress={() => router.push('/login')}
-                className="mt-4 items-center rounded-full bg-peso py-3 dark:bg-peso-dark">
-                <Text className="font-semibold text-white dark:text-ink-900">Log in</Text>
-              </Pressable>
-              <Pressable
-                onPress={() => router.push('/register')}
-                className="mt-3 items-center rounded-full bg-white py-3 dark:bg-ink-900">
-                <Text className="font-medium text-ink-900 dark:text-ink-50">Create account</Text>
-              </Pressable>
-            </>
-          )}
+        <Text style={{ color: colors.muted, marginBottom: 8 }}>Accounts & data</Text>
+        <View style={{ backgroundColor: colors.card, borderRadius: 24, overflow: 'hidden' }}>
+          <SettingsRow
+            icon="bank"
+            iconBg={colors.infoSoft}
+            title="Accounts"
+            subtitle={
+              accounts.length === 0 ? 'No accounts yet' : accounts.map((row) => row.name).join(', ')
+            }
+            onPress={() => router.push('/accounts')}
+          />
+          <View style={{ height: 1, backgroundColor: colors.line, marginLeft: 66 }} />
+          <SettingsRow
+            icon="other"
+            iconBg={colors.goldSoft}
+            title="Categories"
+            subtitle={`${categories.length} active categories`}
+            onPress={() => router.push('/categories')}
+          />
+          <View style={{ height: 1, backgroundColor: colors.line, marginLeft: 66 }} />
+          <SettingsRow
+            icon="download"
+            iconBg={colors.infoSoft}
+            title="CSV export"
+            subtitle="Download all transactions"
+            onPress={() => router.push('/export')}
+            trailing={
+              <View
+                style={{
+                  backgroundColor: colors.black,
+                  borderRadius: 999,
+                  paddingHorizontal: 12,
+                  paddingVertical: 8,
+                }}>
+                <Text style={{ color: colors.card, fontWeight: '700', fontSize: 12 }}>Export</Text>
+              </View>
+            }
+          />
         </View>
 
-        <Pressable
-          onPress={() => router.push('/accounts')}
-          className="mt-3 rounded-2xl bg-white px-4 py-4 dark:bg-ink-700">
-          <Text className="text-base font-medium text-ink-900 dark:text-ink-50">Accounts</Text>
-          <Text className="mt-1 text-sm text-ink-700 dark:text-ink-100">
-            {(accountsQuery.data ?? []).length === 0
-              ? 'No accounts yet'
-              : `${(accountsQuery.data ?? []).length} accounts`}
-          </Text>
-        </Pressable>
-
-        <Pressable
-          onPress={() => router.push('/categories')}
-          className="mt-3 rounded-2xl bg-white px-4 py-4 dark:bg-ink-700">
-          <Text className="text-base font-medium text-ink-900 dark:text-ink-50">Categories</Text>
-          <Text className="mt-1 text-sm text-ink-700 dark:text-ink-100">
-            {(categoriesQuery.data ?? []).length} categories
-          </Text>
-        </Pressable>
-
-        <Pressable
-          onPress={() => router.push('/export')}
-          className="mt-3 rounded-2xl bg-white px-4 py-4 dark:bg-ink-700">
-          <Text className="text-base font-medium text-ink-900 dark:text-ink-50">CSV export</Text>
-          <Text className="mt-1 text-sm text-ink-700 dark:text-ink-100">
-            Download transactions for a chosen month
-          </Text>
-        </Pressable>
-
-        <Pressable
-          onPress={() => router.push('/lock')}
-          className="mt-3 rounded-2xl bg-white px-4 py-4 dark:bg-ink-700">
-          <Text className="text-base font-medium text-ink-900 dark:text-ink-50">App lock</Text>
-          <Text className="mt-1 text-sm text-ink-700 dark:text-ink-100">
-            Unlock with biometrics or a PIN
-          </Text>
-        </Pressable>
-
-        <Text className="mt-6 text-sm font-medium text-ink-700 dark:text-ink-100">Appearance</Text>
-        <View className="mt-2 flex-row gap-2">
-          {themes.map((theme) => {
-            const selected = preference === theme.id;
-            return (
-              <Pressable
-                key={theme.id}
-                onPress={() => setPreference(theme.id)}
-                className={`flex-1 items-center rounded-full py-3 ${
-                  selected ? 'bg-peso dark:bg-peso-dark' : 'bg-white dark:bg-ink-700'
-                }`}>
-                <Text
-                  className={
-                    selected
-                      ? 'font-semibold text-white dark:text-ink-900'
-                      : 'text-ink-900 dark:text-ink-50'
-                  }>
-                  {theme.label}
-                </Text>
-              </Pressable>
-            );
-          })}
+        <Text style={{ color: colors.muted, marginTop: 20, marginBottom: 8 }}>
+          Security & appearance
+        </Text>
+        <View style={{ backgroundColor: colors.card, borderRadius: 24, overflow: 'hidden' }}>
+          <SettingsRow
+            icon="fingerprint"
+            iconBg={colors.infoSoft}
+            title="Biometric lock"
+            subtitle="Unlock with Face ID or fingerprint"
+            onPress={() => router.push('/lock')}
+            trailing={
+              lock.settings.biometrics ? (
+                <Icon name="check" color={colors.ink} size={20} />
+              ) : (
+                <Icon name="chevron" color={colors.muted} size={16} />
+              )
+            }
+          />
+          <View style={{ height: 1, backgroundColor: colors.line, marginLeft: 66 }} />
+          <SettingsRow
+            icon="pin"
+            iconBg={colors.infoSoft}
+            title="PIN lock"
+            subtitle="Fallback when biometrics unavailable"
+            onPress={() => router.push('/lock')}
+            trailing={
+              lock.settings.enabled ? (
+                <Icon name="check" color={colors.ink} size={20} />
+              ) : (
+                <Icon name="chevron" color={colors.muted} size={16} />
+              )
+            }
+          />
+          <View style={{ height: 1, backgroundColor: colors.line, marginLeft: 66 }} />
+          <SettingsRow
+            icon="moon"
+            iconBg={colors.goldSoft}
+            title="Dark mode"
+            subtitle="Switch between light and dark theme"
+            trailing={
+              <Switch
+                value={resolved === 'dark'}
+                onValueChange={(value) => setPreference(value ? 'dark' : 'light')}
+              />
+            }
+          />
         </View>
+
+        {!user ? (
+          <View style={{ marginTop: 16, gap: 10 }}>
+            <Pressable
+              onPress={() => router.push('/login')}
+              style={{
+                backgroundColor: colors.black,
+                borderRadius: 999,
+                paddingVertical: 14,
+                alignItems: 'center',
+              }}>
+              <Text style={{ color: colors.card, fontWeight: '700' }}>Log in</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => router.push('/register')}
+              style={{
+                backgroundColor: colors.card,
+                borderRadius: 999,
+                paddingVertical: 14,
+                alignItems: 'center',
+              }}>
+              <Text style={{ color: colors.ink, fontWeight: '700' }}>Create account</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <Pressable
+            onPress={async () => {
+              await signOut();
+            }}
+            style={{
+              marginTop: 20,
+              backgroundColor: colors.dangerSoft,
+              borderRadius: 999,
+              paddingVertical: 14,
+              alignItems: 'center',
+              flexDirection: 'row',
+              justifyContent: 'center',
+              gap: 8,
+            }}>
+            <Icon name="logout" color={colors.danger} size={16} />
+            <Text style={{ color: colors.danger, fontWeight: '700' }}>Log out</Text>
+          </Pressable>
+        )}
       </ScrollView>
-    </View>
+    </ScreenBackground>
   );
 }

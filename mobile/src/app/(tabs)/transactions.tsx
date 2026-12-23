@@ -4,8 +4,12 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { AppHeader } from '@/components/app-header';
+import { CategoryBadge } from '@/components/category-badge';
 import { ChoiceRow } from '@/components/choice-row';
+import { Icon } from '@/components/icon';
 import { LoadingState, MessageState } from '@/components/screen-state';
+import { ScreenBackground } from '@/components/screen-background';
 import { StatusBanners } from '@/components/status-banners';
 import {
   listAccounts,
@@ -15,12 +19,13 @@ import {
   softDeleteTransaction,
 } from '@/db/repo';
 import { useInvalidateLedger } from '@/hooks/use-invalidate';
-import { formatDayHeading, manilaToday } from '@/lib/manila';
+import { formatDayGroupHeading, manilaToday } from '@/lib/manila';
 import { formatPhp } from '@/lib/money';
 import { queryKeys } from '@/lib/query-keys';
 import { useSyncStatus } from '@/sync/sync-provider';
 import { filterTransactions, groupTransactionsByDay, UNDO_WINDOW_MS } from '@/lib/transactions';
 import type { TransactionFilters, TransactionType } from '@/lib/types';
+import { useKubo } from '@/theme/use-kubo';
 
 const emptyFilters: TransactionFilters = {
   query: '',
@@ -35,9 +40,11 @@ export default function TransactionsScreen() {
   const db = useSQLiteContext();
   const sync = useSyncStatus();
   const invalidate = useInvalidateLedger();
+  const { colors } = useKubo();
   const today = manilaToday();
   const [filters, setFilters] = useState<TransactionFilters>(emptyFilters);
   const [pendingUndo, setPendingUndo] = useState<string | null>(null);
+  const [showMoreFilters, setShowMoreFilters] = useState(false);
 
   const transactionsQuery = useQuery({
     queryKey: queryKeys.transactions,
@@ -82,8 +89,8 @@ export default function TransactionsScreen() {
   const accountName = useMemo(() => {
     return new Map((accountsQuery.data ?? []).map((account) => [account.id, account.name]));
   }, [accountsQuery.data]);
-  const categoryName = useMemo(() => {
-    return new Map((categoriesQuery.data ?? []).map((category) => [category.id, category.name]));
+  const categoryById = useMemo(() => {
+    return new Map((categoriesQuery.data ?? []).map((category) => [category.id, category]));
   }, [categoriesQuery.data]);
 
   if (transactionsQuery.isLoading || accountsQuery.isLoading || categoriesQuery.isLoading) {
@@ -111,166 +118,259 @@ export default function TransactionsScreen() {
   );
   const groups = groupTransactionsByDay(visible);
   const hasAny = (transactionsQuery.data ?? []).length > 0;
+  const expenseCategories = (categoriesQuery.data ?? []).filter(
+    (category) => !category.deleted_at && category.type === 'expense',
+  );
 
   return (
-    <View className="flex-1 bg-ink-50 dark:bg-ink-900">
+    <ScreenBackground>
       <StatusBanners />
+      <AppHeader title="Transactions" />
       <ScrollView
-        className="flex-1 px-4"
-        contentContainerClassName="pb-24 pt-3"
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 140, paddingTop: 4 }}
         refreshControl={
           <RefreshControl refreshing={sync.syncing} onRefresh={() => sync.syncNow()} />
         }>
-        <View className="flex-row gap-2">
-          <Pressable
-            onPress={() => router.push('/income')}
-            className="flex-1 items-center rounded-full bg-white py-3 dark:bg-ink-700">
-            <Text className="font-medium text-ink-900 dark:text-ink-50">Add income</Text>
-          </Pressable>
-          <Pressable
-            onPress={() => router.push('/transfer')}
-            className="flex-1 items-center rounded-full bg-white py-3 dark:bg-ink-700">
-            <Text className="font-medium text-ink-900 dark:text-ink-50">Add transfer</Text>
-          </Pressable>
+        <View
+          style={{
+            backgroundColor: colors.card,
+            borderRadius: 999,
+            paddingHorizontal: 14,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+          }}>
+          <Icon name="search" color={colors.muted} size={16} />
+          <TextInput
+            value={filters.query}
+            onChangeText={(query) => setFilters((current) => ({ ...current, query }))}
+            placeholder="Search merchant or note"
+            placeholderTextColor={colors.muted}
+            style={{ flex: 1, paddingVertical: 12, color: colors.ink, fontSize: 15 }}
+          />
         </View>
 
-        <TextInput
-          value={filters.query}
-          onChangeText={(query) => setFilters((current) => ({ ...current, query }))}
-          placeholder="Search note or category"
-          placeholderTextColor="#5C6570"
-          className="mt-3 rounded-2xl bg-white px-4 py-3 text-base text-ink-900 dark:bg-ink-700 dark:text-ink-50"
-        />
-
-        <Text className="mt-3 text-sm font-medium text-ink-700 dark:text-ink-100">Type</Text>
         <ChoiceRow
           options={[
             { id: 'all', label: 'All' },
-            { id: 'expense', label: 'Expense' },
-            { id: 'income', label: 'Income' },
-            { id: 'transfer', label: 'Transfer' },
-          ]}
-          selectedId={filters.type}
-          onSelect={(id) =>
-            setFilters((current) => ({ ...current, type: id as TransactionType | 'all' }))
-          }
-        />
-
-        <Text className="mt-3 text-sm font-medium text-ink-700 dark:text-ink-100">Account</Text>
-        <ChoiceRow
-          options={[
-            { id: 'all', label: 'All' },
-            ...(accountsQuery.data ?? [])
-              .filter((account) => !account.deleted_at)
-              .map((account) => ({ id: account.id, label: account.name })),
-          ]}
-          selectedId={filters.accountId}
-          onSelect={(accountId) => setFilters((current) => ({ ...current, accountId }))}
-        />
-
-        <Text className="mt-3 text-sm font-medium text-ink-700 dark:text-ink-100">Category</Text>
-        <ChoiceRow
-          options={[
-            { id: 'all', label: 'All' },
-            ...(categoriesQuery.data ?? [])
-              .filter((category) => !category.deleted_at)
-              .map((category) => ({ id: category.id, label: category.name })),
+            ...expenseCategories.map((category) => ({
+              id: category.id,
+              label: category.name,
+            })),
           ]}
           selectedId={filters.categoryId}
           onSelect={(categoryId) => setFilters((current) => ({ ...current, categoryId }))}
         />
 
-        <View className="mt-3 gap-2">
-          <TextInput
-            value={filters.fromDate}
-            onChangeText={(fromDate) => setFilters((current) => ({ ...current, fromDate }))}
-            placeholder="From YYYY-MM-DD"
-            placeholderTextColor="#5C6570"
-            className="flex-1 rounded-2xl bg-white px-3 py-3 text-sm text-ink-900 dark:bg-ink-700 dark:text-ink-50"
-          />
-          <TextInput
-            value={filters.toDate}
-            onChangeText={(toDate) => setFilters((current) => ({ ...current, toDate }))}
-            placeholder="To YYYY-MM-DD"
-            placeholderTextColor="#5C6570"
-            className="flex-1 rounded-2xl bg-white px-3 py-3 text-sm text-ink-900 dark:bg-ink-700 dark:text-ink-50"
-          />
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+          <Pressable
+            onPress={() => router.push('/income')}
+            style={{
+              flex: 1,
+              backgroundColor: colors.card,
+              borderRadius: 999,
+              paddingVertical: 10,
+              alignItems: 'center',
+            }}>
+            <Text style={{ color: colors.ink, fontWeight: '600' }}>Add income</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => router.push('/transfer')}
+            style={{
+              flex: 1,
+              backgroundColor: colors.card,
+              borderRadius: 999,
+              paddingVertical: 10,
+              alignItems: 'center',
+            }}>
+            <Text style={{ color: colors.ink, fontWeight: '600' }}>Add transfer</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setShowMoreFilters((open) => !open)}
+            style={{
+              backgroundColor: colors.card,
+              borderRadius: 999,
+              paddingHorizontal: 14,
+              justifyContent: 'center',
+            }}>
+            <Text style={{ color: colors.ink, fontWeight: '600' }}>Filters</Text>
+          </Pressable>
         </View>
 
+        {showMoreFilters ? (
+          <View style={{ marginTop: 8 }}>
+            <ChoiceRow
+              options={[
+                { id: 'all', label: 'All types' },
+                { id: 'expense', label: 'Expense' },
+                { id: 'income', label: 'Income' },
+                { id: 'transfer', label: 'Transfer' },
+              ]}
+              selectedId={filters.type}
+              onSelect={(id) =>
+                setFilters((current) => ({ ...current, type: id as TransactionType | 'all' }))
+              }
+            />
+            <ChoiceRow
+              options={[
+                { id: 'all', label: 'All accounts' },
+                ...(accountsQuery.data ?? [])
+                  .filter((account) => !account.deleted_at)
+                  .map((account) => ({ id: account.id, label: account.name })),
+              ]}
+              selectedId={filters.accountId}
+              onSelect={(accountId) => setFilters((current) => ({ ...current, accountId }))}
+            />
+            <TextInput
+              value={filters.fromDate}
+              onChangeText={(fromDate) => setFilters((current) => ({ ...current, fromDate }))}
+              placeholder="From YYYY-MM-DD"
+              placeholderTextColor={colors.muted}
+              style={{
+                marginTop: 8,
+                backgroundColor: colors.card,
+                borderRadius: 16,
+                paddingHorizontal: 12,
+                paddingVertical: 10,
+                color: colors.ink,
+              }}
+            />
+            <TextInput
+              value={filters.toDate}
+              onChangeText={(toDate) => setFilters((current) => ({ ...current, toDate }))}
+              placeholder="To YYYY-MM-DD"
+              placeholderTextColor={colors.muted}
+              style={{
+                marginTop: 8,
+                backgroundColor: colors.card,
+                borderRadius: 16,
+                paddingHorizontal: 12,
+                paddingVertical: 10,
+                color: colors.ink,
+              }}
+            />
+          </View>
+        ) : null}
+
         {!hasAny ? (
-          <View className="mt-10 items-center">
-            <Text className="text-lg font-semibold text-ink-900 dark:text-ink-50">
+          <View style={{ marginTop: 40, alignItems: 'center' }}>
+            <Text style={{ color: colors.ink, fontSize: 18, fontWeight: '700' }}>
               No transactions yet
             </Text>
-            <Text className="mt-2 text-center text-ink-700 dark:text-ink-100">
-              Add an expense from the Add tab. Income and transfers start here.
+            <Text style={{ color: colors.muted, marginTop: 8, textAlign: 'center' }}>
+              Add an expense from the + button. Income and transfers start here.
             </Text>
           </View>
         ) : null}
 
         {hasAny && groups.length === 0 ? (
-          <View className="mt-10 items-center">
-            <Text className="text-lg font-semibold text-ink-900 dark:text-ink-50">
+          <View style={{ marginTop: 40, alignItems: 'center' }}>
+            <Text style={{ color: colors.ink, fontSize: 18, fontWeight: '700' }}>
               No matching transactions
             </Text>
-            <Text className="mt-2 text-center text-ink-700 dark:text-ink-100">
+            <Text style={{ color: colors.muted, marginTop: 8, textAlign: 'center' }}>
               Try a different search or filter.
             </Text>
           </View>
         ) : null}
 
-        {groups.map((group) => (
-          <View key={group.date} className="mt-5">
-            <Text className="mb-2 text-sm font-semibold text-ink-700 dark:text-ink-100">
-              {formatDayHeading(group.date, today)}
-            </Text>
-            {group.items.map((row) => {
-              const title =
-                row.type === 'transfer'
-                  ? `${accountName.get(row.account) ?? 'Account'} → ${
-                      accountName.get(row.destination_account ?? '') ?? 'Account'
-                    }`
-                  : (categoryName.get(row.category ?? '') ?? 'Category');
-              const amountPrefix = row.type === 'expense' ? '-' : row.type === 'income' ? '+' : '';
-              return (
-                <View
-                  key={row.id}
-                  className="mb-2 rounded-2xl bg-white px-4 py-3 dark:bg-ink-700">
-                  <Pressable onPress={() => router.push(`/transaction/${row.id}`)}>
-                    <View className="flex-row items-start justify-between">
-                      <View className="flex-1 pr-3">
-                        <Text className="text-base font-medium text-ink-900 dark:text-ink-50">
-                          {title}
+        {groups.map((group) => {
+          const dayTotal = group.items
+            .filter((row) => row.type === 'expense')
+            .reduce((sum, row) => sum + row.amount, 0);
+          return (
+            <View key={group.date} style={{ marginTop: 20 }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                  marginBottom: 8,
+                }}>
+                <Text style={{ color: colors.muted, fontWeight: '600' }}>
+                  {formatDayGroupHeading(group.date, today)}
+                </Text>
+                <Text style={{ color: colors.muted }}>{formatPhp(dayTotal)}</Text>
+              </View>
+              <View style={{ backgroundColor: colors.card, borderRadius: 24, overflow: 'hidden' }}>
+                {group.items.map((row, index) => {
+                  const category = row.category ? categoryById.get(row.category) : undefined;
+                  const title =
+                    row.note.trim() ||
+                    (row.type === 'transfer'
+                      ? `${accountName.get(row.account) ?? 'Account'} → ${
+                          accountName.get(row.destination_account ?? '') ?? 'Account'
+                        }`
+                      : (category?.name ?? 'Transaction'));
+                  const subtitle =
+                    row.type === 'transfer'
+                      ? `Transfer · ${accountName.get(row.account) ?? 'Account'}`
+                      : `${category?.name ?? row.type} · ${accountName.get(row.account) ?? 'Account'}`;
+                  const amountPrefix = row.type === 'expense' ? '-' : row.type === 'income' ? '+' : '';
+                  return (
+                    <View
+                      key={row.id}
+                      style={{
+                        paddingHorizontal: 14,
+                        paddingVertical: 12,
+                        borderTopWidth: index === 0 ? 0 : 1,
+                        borderTopColor: colors.line,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 10,
+                      }}>
+                      <CategoryBadge
+                        name={category?.name ?? (row.type === 'income' ? 'Savings' : 'Other')}
+                        icon={category?.icon}
+                      />
+                      <Pressable
+                        onPress={() => router.push(`/transaction/${row.id}`)}
+                        style={{ flex: 1 }}>
+                        <Text style={{ color: colors.ink, fontWeight: '700' }}>{title}</Text>
+                        <Text style={{ color: colors.muted, marginTop: 2, fontSize: 12 }}>
+                          {subtitle}
                         </Text>
-                        <Text className="mt-1 text-sm text-ink-700 dark:text-ink-100">
-                          {row.type} · {accountName.get(row.account) ?? 'Account'}
-                          {row.note ? ` · ${row.note}` : ''}
-                        </Text>
-                      </View>
-                      <Text className="text-base font-semibold text-ink-900 dark:text-ink-50">
+                      </Pressable>
+                      <Text style={{ color: colors.ink, fontWeight: '700' }}>
                         {amountPrefix}
                         {formatPhp(row.amount)}
                       </Text>
+                      <Pressable onPress={() => router.push(`/transaction/${row.id}`)} hitSlop={8}>
+                        <Icon name="edit" color={colors.muted} size={16} />
+                      </Pressable>
+                      <Pressable onPress={() => deleteMutation.mutate(row.id)} hitSlop={8}>
+                        <Icon name="trash" color={colors.muted} size={16} />
+                      </Pressable>
                     </View>
-                  </Pressable>
-                  <Pressable onPress={() => deleteMutation.mutate(row.id)} className="mt-2">
-                    <Text className="text-sm text-red-700 dark:text-red-300">Delete</Text>
-                  </Pressable>
-                </View>
-              );
-            })}
-          </View>
-        ))}
+                  );
+                })}
+              </View>
+            </View>
+          );
+        })}
       </ScrollView>
 
       {pendingUndo ? (
-        <View className="absolute bottom-4 left-4 right-4 flex-row items-center justify-between rounded-2xl bg-ink-900 px-4 py-3 dark:bg-ink-50">
-          <Text className="text-ink-50 dark:text-ink-900">Transaction deleted</Text>
+        <View
+          style={{
+            position: 'absolute',
+            left: 20,
+            right: 20,
+            bottom: 100,
+            backgroundColor: colors.black,
+            borderRadius: 18,
+            paddingHorizontal: 16,
+            paddingVertical: 12,
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+          }}>
+          <Text style={{ color: colors.card }}>Transaction deleted</Text>
           <Pressable onPress={() => undoMutation.mutate(pendingUndo)}>
-            <Text className="font-semibold text-peso-dark dark:text-peso">Undo</Text>
+            <Text style={{ color: colors.cream, fontWeight: '700' }}>Undo</Text>
           </Pressable>
         </View>
       ) : null}
-    </View>
+    </ScreenBackground>
   );
 }

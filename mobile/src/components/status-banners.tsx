@@ -14,12 +14,14 @@ import { useOffline } from '@/hooks/use-offline';
 import { queryKeys } from '@/lib/query-keys';
 import { useSession } from '@/auth/session-provider';
 import { useSyncStatus } from '@/sync/sync-provider';
+import { useKubo } from '@/theme/use-kubo';
 
 export function StatusBanners() {
   const db = useSQLiteContext();
   const offline = useOffline();
   const sync = useSyncStatus();
   const { user } = useSession();
+  const { colors } = useKubo();
   const statusQuery = useQuery({
     queryKey: queryKeys.syncStatus,
     queryFn: async () => {
@@ -35,34 +37,32 @@ export function StatusBanners() {
 
   const pendingCount = statusQuery.data?.pendingCount ?? sync.pendingCount;
   const lastError = statusQuery.data?.lastError ?? sync.lastError;
-  const lastSyncAt = statusQuery.data?.lastSyncAt ?? sync.lastSyncAt;
   const conflictCount = statusQuery.data?.conflictCount ?? sync.conflictCount;
 
-  let syncLabel = 'Saved on this device';
-  if (!user) {
-    syncLabel =
-      pendingCount > 0
-        ? `${pendingCount} change${pendingCount === 1 ? '' : 's'} saved on this device`
-        : 'Saved on this device';
-  } else if (sync.syncing) {
+  let syncLabel: string | null = null;
+  if (user && sync.syncing) {
     syncLabel = 'Syncing…';
-  } else if (lastError) {
+  } else if (user && lastError) {
     syncLabel = 'Sync failed. Changes stay on this device.';
-  } else if (pendingCount > 0) {
+  } else if (user && pendingCount > 0) {
     syncLabel = `${pendingCount} change${pendingCount === 1 ? '' : 's'} waiting to sync`;
-  } else if (lastSyncAt) {
-    syncLabel = 'Synced';
+  }
+
+  if (!offline && !syncLabel && conflictCount === 0) {
+    return null;
   }
 
   return (
     <View>
       <OfflineBanner visible={offline} />
-      <View className="bg-ink-100 px-4 py-2 dark:bg-ink-700">
-        <Text className="text-center text-sm text-ink-900 dark:text-ink-50">{syncLabel}</Text>
-      </View>
+      {syncLabel ? (
+        <View style={{ backgroundColor: colors.card, paddingHorizontal: 16, paddingVertical: 8 }}>
+          <Text style={{ textAlign: 'center', color: colors.ink, fontSize: 13 }}>{syncLabel}</Text>
+        </View>
+      ) : null}
       {conflictCount > 0 ? (
-        <View className="bg-ink-100 px-4 py-2 dark:bg-ink-700">
-          <Text className="text-center text-sm text-ink-900 dark:text-ink-50">
+        <View style={{ backgroundColor: colors.goldSoft, paddingHorizontal: 16, paddingVertical: 8 }}>
+          <Text style={{ textAlign: 'center', color: colors.ink, fontSize: 13 }}>
             A local change was overwritten by a newer copy already received by the server.
           </Text>
           <Pressable
@@ -70,8 +70,8 @@ export function StatusBanners() {
               await clearSyncConflicts(db);
               await sync.refreshStatus();
             }}
-            className="mt-1 items-center">
-            <Text className="text-sm font-semibold text-peso dark:text-peso-dark">Dismiss</Text>
+            style={{ marginTop: 4, alignItems: 'center' }}>
+            <Text style={{ color: colors.ink, fontWeight: '700', fontSize: 13 }}>Dismiss</Text>
           </Pressable>
         </View>
       ) : null}

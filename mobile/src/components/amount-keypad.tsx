@@ -1,15 +1,29 @@
 import { Pressable, Text, View } from 'react-native';
 
 import { appendPesoKey, backspacePesoDraft, draftToCentavos, formatPhp } from '@/lib/money';
+import { useKubo } from '@/theme/use-kubo';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫'] as const;
 
 type Props = {
   draft: string;
   onChange: (draft: string) => void;
+  caption?: string;
+  label?: string;
+  showDisplay?: boolean;
+  showKeys?: boolean;
 };
 
-export function AmountKeypad({ draft, onChange }: Props) {
+export function AmountKeypad({
+  draft,
+  onChange,
+  caption,
+  label = 'You spend',
+  showDisplay = true,
+  showKeys = true,
+}: Props) {
+  const { colors } = useKubo();
+
   function press(key: (typeof KEYS)[number]) {
     if (key === '⌫') {
       onChange(backspacePesoDraft(draft));
@@ -20,22 +34,44 @@ export function AmountKeypad({ draft, onChange }: Props) {
 
   return (
     <View>
-      <Text className="text-center text-5xl font-semibold text-ink-900 dark:text-ink-50">
-        {formatPhp(draftToCentavos(draft))}
-      </Text>
-      <Text className="mt-1 text-center text-sm text-ink-700 dark:text-ink-100">
-        Type pesos, then a decimal if needed
-      </Text>
-      <View className="mt-4 flex-row flex-wrap">
-        {KEYS.map((key) => (
-          <Pressable
-            key={key}
-            onPress={() => press(key)}
-            className="h-16 w-1/3 items-center justify-center">
-            <Text className="text-2xl font-medium text-ink-900 dark:text-ink-50">{key}</Text>
-          </Pressable>
-        ))}
-      </View>
+      {showDisplay ? (
+        <View
+          style={{
+            backgroundColor: colors.card,
+            borderRadius: 28,
+            paddingVertical: 12,
+            paddingHorizontal: 16,
+            alignItems: 'center',
+          }}>
+          <Text style={{ color: colors.muted, fontSize: 14 }}>{label}</Text>
+          <Text style={{ color: colors.ink, fontSize: 34, fontWeight: '800', marginTop: 2 }}>
+            {formatPhp(draftToCentavos(draft))}
+          </Text>
+          {caption ? (
+            <Text style={{ color: colors.muted, fontSize: 13, marginTop: 6 }}>{caption}</Text>
+          ) : null}
+        </View>
+      ) : null}
+      {showKeys ? (
+        <View style={{ marginTop: showDisplay ? 16 : 0, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {KEYS.map((key) => (
+            <Pressable
+              key={key}
+              onPress={() => press(key)}
+              style={{
+                width: '31%',
+                flexGrow: 1,
+                height: 44,
+                borderRadius: 18,
+                backgroundColor: colors.card,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}>
+              <Text style={{ color: colors.ink, fontSize: 22, fontWeight: '600' }}>{key}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }

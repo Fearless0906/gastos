@@ -3,15 +3,20 @@ import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
+import { NestedHeader } from '@/components/app-header';
+import { CategoryBadge } from '@/components/category-badge';
 import { LoadingState, MessageState } from '@/components/screen-state';
+import { ScreenBackground } from '@/components/screen-background';
 import { StatusBanners } from '@/components/status-banners';
 import { listCategories, softDeleteCategory } from '@/db/repo';
 import { useInvalidateLedger } from '@/hooks/use-invalidate';
 import { queryKeys } from '@/lib/query-keys';
+import { useKubo } from '@/theme/use-kubo';
 
 export default function CategoriesScreen() {
   const db = useSQLiteContext();
   const invalidate = useInvalidateLedger();
+  const { colors } = useKubo();
   const categoriesQuery = useQuery({
     queryKey: queryKeys.categories,
     queryFn: () => listCategories(db),
@@ -38,42 +43,60 @@ export default function CategoriesScreen() {
   const categories = categoriesQuery.data ?? [];
 
   return (
-    <View className="flex-1 bg-ink-50 dark:bg-ink-900">
+    <ScreenBackground>
+      <NestedHeader title="Categories" />
       <StatusBanners />
-      <ScrollView className="flex-1 px-4" contentContainerClassName="pb-8 pt-3">
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32, paddingTop: 8 }}>
         <Pressable
           onPress={() => router.push('/categories/form')}
-          className="items-center rounded-full bg-peso py-3 dark:bg-peso-dark">
-          <Text className="font-semibold text-white dark:text-ink-900">Add category</Text>
+          style={{
+            backgroundColor: colors.black,
+            borderRadius: 999,
+            paddingVertical: 14,
+            alignItems: 'center',
+          }}>
+          <Text style={{ color: colors.card, fontWeight: '700' }}>Add category</Text>
         </Pressable>
 
         {categories.length === 0 ? (
-          <View className="mt-10 items-center">
-            <Text className="text-lg font-semibold text-ink-900 dark:text-ink-50">
+          <View style={{ marginTop: 40, alignItems: 'center' }}>
+            <Text style={{ color: colors.ink, fontSize: 18, fontWeight: '700' }}>
               No categories yet
             </Text>
-            <Text className="mt-2 text-center text-ink-700 dark:text-ink-100">
+            <Text style={{ color: colors.muted, marginTop: 8, textAlign: 'center' }}>
               Add an expense or income category.
             </Text>
           </View>
         ) : null}
 
         {categories.map((category) => (
-          <View key={category.id} className="mt-3 rounded-2xl bg-white px-4 py-4 dark:bg-ink-700">
-            <Pressable onPress={() => router.push(`/categories/form?id=${category.id}`)}>
-              <Text className="text-base font-medium text-ink-900 dark:text-ink-50">
-                {category.name}
-              </Text>
-              <Text className="mt-1 text-sm text-ink-700 dark:text-ink-100">
-                {category.type === 'income' ? 'Income' : 'Expense'}
-              </Text>
+          <View
+            key={category.id}
+            style={{
+              marginTop: 12,
+              backgroundColor: colors.card,
+              borderRadius: 24,
+              padding: 16,
+            }}>
+            <Pressable
+              onPress={() => router.push(`/categories/form?id=${category.id}`)}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <CategoryBadge name={category.name} icon={category.icon} />
+              <View>
+                <Text style={{ color: colors.ink, fontWeight: '700' }}>{category.name}</Text>
+                <Text style={{ color: colors.muted, marginTop: 2 }}>
+                  {category.type === 'income' ? 'Income' : 'Expense'}
+                </Text>
+              </View>
             </Pressable>
-            <Pressable onPress={() => deleteMutation.mutate(category.id)} className="mt-3">
-              <Text className="text-sm text-red-700 dark:text-red-300">Delete category</Text>
+            <Pressable onPress={() => deleteMutation.mutate(category.id)} style={{ marginTop: 12 }}>
+              <Text style={{ color: colors.danger }}>Delete category</Text>
             </Pressable>
           </View>
         ))}
       </ScrollView>
-    </View>
+    </ScreenBackground>
   );
 }

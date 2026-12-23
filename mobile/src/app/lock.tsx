@@ -1,51 +1,62 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { NestedHeader } from '@/components/app-header';
+import { ScreenBackground } from '@/components/screen-background';
 import { StatusBanners } from '@/components/status-banners';
 import { isValidPin } from '@/lib/pin';
 import { useAppLock } from '@/lock/lock-provider';
+import { useKubo } from '@/theme/use-kubo';
 
 export default function LockSettingsScreen() {
   const lock = useAppLock();
+  const { colors } = useKubo();
   const [pin, setPin] = useState('');
   const [confirm, setConfirm] = useState('');
   const [currentPin, setCurrentPin] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
+  const inputStyle = {
+    marginTop: 8,
+    backgroundColor: colors.card,
+    borderRadius: 18,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    color: colors.ink,
+    fontSize: 16,
+  } as const;
+
   return (
-    <View className="flex-1 bg-ink-50 dark:bg-ink-900">
+    <ScreenBackground>
+      <NestedHeader title="App lock" />
       <StatusBanners />
-      <ScrollView className="flex-1 px-4" contentContainerClassName="pb-8 pt-3">
-        <Pressable onPress={() => router.replace('/settings')} className="mb-3">
-          <Text className="text-sm font-medium text-peso dark:text-peso-dark">Back to Settings</Text>
-        </Pressable>
-        <Text className="text-sm text-ink-700 dark:text-ink-100">
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32, paddingTop: 8 }}>
+        <Text style={{ color: colors.muted }}>
           App lock stays on this device. The PIN hash is stored with expo-secure-store and is never
           synced.
         </Text>
-        <Text className="mt-4 text-base font-medium text-ink-900 dark:text-ink-50">
+        <Text style={{ color: colors.ink, fontWeight: '700', marginTop: 16 }}>
           {lock.settings.enabled ? 'App lock is on' : 'App lock is off'}
         </Text>
 
         {lock.settings.enabled ? (
           <>
-            <Text className="mt-4 text-sm font-medium text-ink-700 dark:text-ink-100">
-              Current PIN
-            </Text>
+            <Text style={{ color: colors.muted, marginTop: 16 }}>Current PIN</Text>
             <TextInput
               value={currentPin}
               onChangeText={setCurrentPin}
               keyboardType="number-pad"
               secureTextEntry
               maxLength={8}
-              className="mt-2 rounded-2xl bg-white px-4 py-3 text-base text-ink-900 dark:bg-ink-700 dark:text-ink-50"
+              style={inputStyle}
             />
           </>
         ) : null}
 
-        <Text className="mt-4 text-sm font-medium text-ink-700 dark:text-ink-100">
+        <Text style={{ color: colors.muted, marginTop: 16 }}>
           {lock.settings.enabled ? 'New PIN' : 'PIN'}
         </Text>
         <TextInput
@@ -54,22 +65,20 @@ export default function LockSettingsScreen() {
           keyboardType="number-pad"
           secureTextEntry
           maxLength={8}
-          className="mt-2 rounded-2xl bg-white px-4 py-3 text-base text-ink-900 dark:bg-ink-700 dark:text-ink-50"
+          style={inputStyle}
         />
-        <Text className="mt-4 text-sm font-medium text-ink-700 dark:text-ink-100">Confirm PIN</Text>
+        <Text style={{ color: colors.muted, marginTop: 16 }}>Confirm PIN</Text>
         <TextInput
           value={confirm}
           onChangeText={setConfirm}
           keyboardType="number-pad"
           secureTextEntry
           maxLength={8}
-          className="mt-2 rounded-2xl bg-white px-4 py-3 text-base text-ink-900 dark:bg-ink-700 dark:text-ink-50"
+          style={inputStyle}
         />
 
-        {error ? <Text className="mt-3 text-sm text-red-700">{error}</Text> : null}
-        {message ? (
-          <Text className="mt-3 text-sm text-ink-700 dark:text-ink-100">{message}</Text>
-        ) : null}
+        {error ? <Text style={{ marginTop: 12, color: colors.danger }}>{error}</Text> : null}
+        {message ? <Text style={{ marginTop: 12, color: colors.muted }}>{message}</Text> : null}
 
         <Pressable
           onPress={async () => {
@@ -93,14 +102,20 @@ export default function LockSettingsScreen() {
               setError(caught instanceof Error ? caught.message : 'Could not save the PIN.');
             }
           }}
-          className="mt-6 items-center rounded-full bg-peso py-4 dark:bg-peso-dark">
-          <Text className="font-semibold text-white dark:text-ink-900">
+          style={{
+            marginTop: 24,
+            backgroundColor: colors.black,
+            borderRadius: 999,
+            paddingVertical: 16,
+            alignItems: 'center',
+          }}>
+          <Text style={{ color: colors.card, fontWeight: '700' }}>
             {lock.settings.enabled ? 'Change PIN' : 'Turn on app lock'}
           </Text>
         </Pressable>
 
         {lock.settings.enabled ? (
-          <>
+          <View>
             <Pressable
               onPress={async () => {
                 setError(null);
@@ -115,13 +130,19 @@ export default function LockSettingsScreen() {
                   );
                 }
               }}
-              className="mt-3 items-center rounded-full bg-white py-3 dark:bg-ink-700">
-              <Text className="font-medium text-ink-900 dark:text-ink-50">
+              style={{
+                marginTop: 12,
+                backgroundColor: colors.card,
+                borderRadius: 999,
+                paddingVertical: 12,
+                alignItems: 'center',
+              }}>
+              <Text style={{ color: colors.ink, fontWeight: '600' }}>
                 {lock.settings.biometrics ? 'Turn off biometrics' : 'Use biometrics'}
               </Text>
             </Pressable>
             {!lock.biometricsAvailable ? (
-              <Text className="mt-2 text-sm text-ink-700 dark:text-ink-100">
+              <Text style={{ marginTop: 8, color: colors.muted }}>
                 Biometrics are not available here. Unlock with the PIN.
               </Text>
             ) : null}
@@ -137,12 +158,12 @@ export default function LockSettingsScreen() {
                   setError(caught instanceof Error ? caught.message : 'Could not turn off app lock.');
                 }
               }}
-              className="mt-3 items-center py-3">
-              <Text className="text-sm text-red-700 dark:text-red-300">Turn off app lock</Text>
+              style={{ marginTop: 12, alignItems: 'center', paddingVertical: 12 }}>
+              <Text style={{ color: colors.danger }}>Turn off app lock</Text>
             </Pressable>
-          </>
+          </View>
         ) : null}
       </ScrollView>
-    </View>
+    </ScreenBackground>
   );
 }
