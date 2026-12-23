@@ -5,7 +5,14 @@ import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 
 import { LoadingState, MessageState } from '@/components/screen-state';
 import { StatusBanners } from '@/components/status-banners';
-import { listAllBudgets, listCategories, listTransactions } from '@/db/repo';
+import {
+  listAccounts,
+  listAllBudgets,
+  listCategories,
+  listRecurringTransactions,
+  listTransactions,
+} from '@/db/repo';
+import { upcomingBills } from '@/lib/bills';
 import {
   calculateSafeToSpend,
   recentTransactions,
@@ -32,11 +39,31 @@ export default function HomeScreen() {
     queryKey: queryKeys.budgetsAll,
     queryFn: () => listAllBudgets(db),
   });
+  const billsQuery = useQuery({
+    queryKey: queryKeys.recurring,
+    queryFn: () => listRecurringTransactions(db),
+  });
+  const accountsQuery = useQuery({
+    queryKey: queryKeys.accountsAll,
+    queryFn: () => listAccounts(db, true),
+  });
 
-  if (transactionsQuery.isLoading || categoriesQuery.isLoading || budgetsQuery.isLoading) {
+  if (
+    transactionsQuery.isLoading ||
+    categoriesQuery.isLoading ||
+    budgetsQuery.isLoading ||
+    billsQuery.isLoading ||
+    accountsQuery.isLoading
+  ) {
     return <LoadingState label="Loading home" />;
   }
-  if (transactionsQuery.isError || categoriesQuery.isError || budgetsQuery.isError) {
+  if (
+    transactionsQuery.isError ||
+    categoriesQuery.isError ||
+    budgetsQuery.isError ||
+    billsQuery.isError ||
+    accountsQuery.isError
+  ) {
     return (
       <MessageState
         title="Could not load home"
@@ -46,6 +73,8 @@ export default function HomeScreen() {
           transactionsQuery.refetch();
           categoriesQuery.refetch();
           budgetsQuery.refetch();
+          billsQuery.refetch();
+          accountsQuery.refetch();
         }}
       />
     );
@@ -57,7 +86,9 @@ export default function HomeScreen() {
   const figures = calculateSafeToSpend(transactions, budgets, today);
   const top = topCategories(transactions, categories, today);
   const recent = recentTransactions(transactions);
+  const upcoming = upcomingBills(billsQuery.data ?? [], today);
   const categoryName = new Map(categories.map((category) => [category.id, category.name]));
+  const accountName = new Map((accountsQuery.data ?? []).map((account) => [account.id, account.name]));
 
   return (
     <View className="flex-1 bg-ink-50 dark:bg-ink-900">
@@ -148,15 +179,44 @@ export default function HomeScreen() {
           ))
         )}
 
-        <Text className="mt-6 text-sm font-semibold text-ink-700 dark:text-ink-100">
-          Upcoming bills
-        </Text>
-        <View className="mt-2 rounded-2xl bg-white px-4 py-4 dark:bg-ink-700">
-          <Text className="text-base font-medium text-ink-900 dark:text-ink-50">No upcoming bills</Text>
-          <Text className="mt-1 text-sm text-ink-700 dark:text-ink-100">
-            Recurring bills will appear here in a later update.
-          </Text>
+        <View className="mt-6 flex-row items-center justify-between">
+          <Text className="text-sm font-semibold text-ink-700 dark:text-ink-100">Upcoming bills</Text>
+          <Link href="/bills" className="text-sm text-peso dark:text-peso-dark">
+            See all
+          </Link>
         </View>
+        {upcoming.length === 0 ? (
+          <View className="mt-2 rounded-2xl bg-white px-4 py-4 dark:bg-ink-700">
+            <Text className="text-base font-medium text-ink-900 dark:text-ink-50">
+              No upcoming bills
+            </Text>
+            <Text className="mt-1 text-sm text-ink-700 dark:text-ink-100">
+              Active bills due in the next 14 days will show here.
+            </Text>
+          </View>
+        ) : (
+          upcoming.map((bill) => (
+            <Pressable
+              key={bill.id}
+              onPress={() => router.push('/bills')}
+              className="mt-2 rounded-2xl bg-white px-4 py-3 dark:bg-ink-700">
+              <View className="flex-row items-start justify-between">
+                <View className="flex-1 pr-3">
+                  <Text className="text-base font-medium text-ink-900 dark:text-ink-50">
+                    {categoryName.get(bill.category) ?? 'Bill'}
+                  </Text>
+                  <Text className="mt-1 text-sm text-ink-700 dark:text-ink-100">
+                    Due {formatDayHeading(bill.next_due_date, today)}
+                    {accountName.get(bill.account) ? ` · ${accountName.get(bill.account)}` : ''}
+                  </Text>
+                </View>
+                <Text className="text-base font-semibold text-ink-900 dark:text-ink-50">
+                  {formatPhp(bill.amount)}
+                </Text>
+              </View>
+            </Pressable>
+          ))
+        )}
 
         <View className="mt-6 flex-row items-center justify-between">
           <Text className="text-sm font-semibold text-ink-700 dark:text-ink-100">

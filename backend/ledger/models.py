@@ -297,3 +297,5 @@ class RecurringTransaction(OwnedModel):
             raise ValidationError({"account": "Account must belong to the same owner."})
         if self.category_id and self.owner_id and self.category.owner_id != self.owner_id:
             raise ValidationError({"category": "Category must belong to the same owner."})
+        if self.category_id and self.category.type != Category.Type.EXPENSE:
+            raise ValidationError({"category": "Bills need an expense category."})

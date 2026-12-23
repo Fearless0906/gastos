@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 
 type Props = {
-  name: 'home' | 'add' | 'transactions' | 'budget' | 'reports' | 'settings';
+  name: 'home' | 'add' | 'transactions' | 'budget' | 'reports' | 'bills' | 'settings';
   color: string;
 };
 
@@ -43,6 +43,15 @@ export function TabIcon({ name, color }: Props) {
         <View className="h-2 w-1.5 rounded-sm" style={{ backgroundColor: color }} />
         <View className="h-4 w-1.5 rounded-sm" style={{ backgroundColor: color }} />
         <View className="h-3 w-1.5 rounded-sm" style={{ backgroundColor: color }} />
+      </View>
+    );
+  }
+
+  if (name === 'bills') {
+    return (
+      <View className="h-6 w-6 items-center justify-center">
+        <View className="h-5 w-4 rounded-sm border-2" style={{ borderColor: color }} />
+        <View className="absolute h-0.5 w-2 rounded-full" style={{ backgroundColor: color }} />
       </View>
     );
   }

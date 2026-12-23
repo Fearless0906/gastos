@@ -14,7 +14,7 @@ Personal expense tracker for Philippine pesos. Calendar dates use Asia/Manila. T
 
 ## What phase 2 includes
 
-- Home: spent this month, budget left, safe to spend per day or the overspent amount, top categories, upcoming bills empty state, and recent transactions
+- Home: spent this month, budget left, safe to spend per day or the overspent amount, top categories, upcoming bills, and recent transactions
 - Budget: monthly amount per category, progress bar, 80% and 100% warnings with text and icons, and copy last month
 - Reports: spending by category, a 6-month trend, and comparison with last month
 
@@ -32,7 +32,16 @@ Safe to spend per day is `(total budget − spending in budgeted categories this
 - Log out
 - Users can only access their own data
 
-Bills, CSV export, and app lock are later phases.
+## What phase 4 includes
+
+- Bills: weekly, monthly, or yearly recurring expenses, with confirmation before recording each payment
+- After a confirmed payment, Gastos writes the expense and moves the next due date forward by the frequency
+- Inactive bills do not remind and do not record
+- Local reminders at 09:00 Asia/Manila on the due date, and once the day before
+- Home upcoming bills shows active bills due in the next 14 days
+- CSV export of transactions for a chosen month: UTF-8, amounts in pesos with two decimals, Asia/Manila dates, deleted rows excluded
+- App lock with biometrics or a PIN. The PIN hash stays in expo-secure-store on this device. It is never synced and never logged
+- Recurring bills sync with the same UUID, deletion, and last-write-received-by-the-server rules as other records
 
 ## Windows setup
 
@@ -99,7 +108,15 @@ Then:
 
 On first launch the app seeds the starter expense categories: Food, Groceries, Transport, Bills, Load/Internet, Rent, Health, Family, Shopping, Savings, Other. Create at least one account before saving an expense.
 
-You can use the app before logging in. Open **Settings**, then **Create account** or **Log in**. The first login assigns local records to that user and syncs. Pull down on Home, Transactions, Budget, Reports, or Settings to sync again. **Log out** is on Settings.
+You can use the app before logging in. Open **Settings**, then **Create account** or **Log in**. The first login assigns local records to that user and syncs. Pull down on Home, Transactions, Budget, Reports, Bills, or Settings to sync again. **Log out** is on Settings.
+
+Create at least one account before adding a bill. Open **Bills**, then **Add bill**. Choose amount, account, expense category, frequency, and next due date. **Record payment** asks for confirmation, then saves an expense dated today in Asia/Manila.
+
+Allow notifications if the emulator or phone asks, so due-date reminders can appear. Reminders use 09:00 Asia/Manila. The web build does not schedule device notifications.
+
+Open **Settings**, then **CSV export**, choose a month, and export. On the web build the browser downloads the file. On a phone or emulator the share sheet opens.
+
+Open **Settings**, then **App lock**, to set a 4 to 8 digit PIN. Turn on biometrics if the device has them. The lock screen asks for biometrics or the PIN.
 
 ### Checks
 
@@ -124,6 +141,6 @@ npm run typecheck
 ## Project layout
 
 - `backend/` — Django, Django REST Framework, SimpleJWT. SQLite for local development, PostgreSQL when `POSTGRES_DB` is set.
-- `mobile/` — Expo, React Native, TypeScript, Expo Router, NativeWind, TanStack Query, React Hook Form, Zod, expo-sqlite, expo-secure-store.
+- `mobile/` — Expo, React Native, TypeScript, Expo Router, NativeWind, TanStack Query, React Hook Form, Zod, expo-sqlite, expo-secure-store, expo-notifications, expo-local-authentication.
 
 Money is `Decimal(12,2)` on the server and integer centavos on the device. Amounts must be greater than zero. Deletes are soft deletes. The API never returns another user's row, even if the UUID is known.

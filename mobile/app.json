@@ -35,7 +35,15 @@
         }
       ],
       "expo-sqlite",
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-sharing",
+      "expo-notifications",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow Gastos to unlock with Face ID."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

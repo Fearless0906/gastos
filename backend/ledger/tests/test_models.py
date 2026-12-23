@@ -91,6 +91,19 @@ class ModelRuleTests(TestCase):
         with self.assertRaises(ValidationError):
             bill.full_clean()
 
+    def test_recurring_bill_requires_expense_category(self):
+        income = make_category(self.owner, name="Salary", type="income")
+        bill = RecurringTransaction(
+            owner=self.owner,
+            amount=Decimal("1500.00"),
+            account=self.cash,
+            category=income,
+            frequency=RecurringTransaction.Frequency.MONTHLY,
+            next_due_date=date(2026, 12, 28),
+        )
+        with self.assertRaises(ValidationError):
+            bill.full_clean()
+
     def test_other_owner_cannot_use_this_account(self):
         other = make_user("other@example.com")
         row = Transaction(

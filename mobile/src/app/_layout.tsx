@@ -10,6 +10,8 @@ import { Component, Suspense, useEffect, type ReactNode } from 'react';
 import { SessionProvider } from '@/auth/session-provider';
 import { LoadingState, MessageState } from '@/components/screen-state';
 import { initializeDatabase } from '@/db/migrate';
+import { LockProvider } from '@/lock/lock-provider';
+import { RemindersProvider } from '@/reminders/reminders-provider';
 import { SyncProvider } from '@/sync/sync-provider';
 import { ThemeProvider, useThemePreference } from '@/theme/theme-provider';
 
@@ -71,6 +73,9 @@ function RootNavigator() {
         <Stack.Screen name="transfer" options={{ title: 'Add transfer' }} />
         <Stack.Screen name="login" options={{ title: 'Log in' }} />
         <Stack.Screen name="register" options={{ title: 'Create account' }} />
+        <Stack.Screen name="bills/form" options={{ title: 'Bill' }} />
+        <Stack.Screen name="export" options={{ title: 'CSV export' }} />
+        <Stack.Screen name="lock" options={{ title: 'App lock' }} />
       </Stack>
     </>
   );
@@ -85,7 +90,11 @@ export default function RootLayout() {
             <ThemeProvider>
               <SessionProvider>
                 <SyncProvider>
-                  <RootNavigator />
+                  <LockProvider>
+                    <RemindersProvider>
+                      <RootNavigator />
+                    </RemindersProvider>
+                  </LockProvider>
                 </SyncProvider>
               </SessionProvider>
             </ThemeProvider>

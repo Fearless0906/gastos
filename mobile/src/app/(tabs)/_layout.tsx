@@ -79,6 +79,14 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="bills"
+        options={{
+          title: 'Bills',
+          tabBarLabel: ({ focused }) => <TabLabel label="Bills" focused={focused} />,
+          tabBarIcon: ({ focused }) => <TabIcon name="bills" color={focused ? active : inactive} />,
+        }}
+      />
+      <Tabs.Screen
         name="settings"
         options={{
           title: 'Settings',

@@ -110,6 +110,24 @@ export default function SettingsScreen() {
           </Text>
         </Pressable>
 
+        <Pressable
+          onPress={() => router.push('/export')}
+          className="mt-3 rounded-2xl bg-white px-4 py-4 dark:bg-ink-700">
+          <Text className="text-base font-medium text-ink-900 dark:text-ink-50">CSV export</Text>
+          <Text className="mt-1 text-sm text-ink-700 dark:text-ink-100">
+            Download transactions for a chosen month
+          </Text>
+        </Pressable>
+
+        <Pressable
+          onPress={() => router.push('/lock')}
+          className="mt-3 rounded-2xl bg-white px-4 py-4 dark:bg-ink-700">
+          <Text className="text-base font-medium text-ink-900 dark:text-ink-50">App lock</Text>
+          <Text className="mt-1 text-sm text-ink-700 dark:text-ink-100">
+            Unlock with biometrics or a PIN
+          </Text>
+        </Pressable>
+
         <Text className="mt-6 text-sm font-medium text-ink-700 dark:text-ink-100">Appearance</Text>
         <View className="mt-2 flex-row gap-2">
           {themes.map((theme) => {

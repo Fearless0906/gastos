@@ -5,12 +5,15 @@ import { lastMonthBudgetCopies } from '@/lib/budgets';
 import { createId } from '@/lib/ids';
 import { monthStart, nowIso } from '@/lib/manila';
 import { requirePositiveCentavos } from '@/lib/money';
+import { advanceDueDate } from '@/lib/bills';
 import type {
   Account,
   AccountType,
   Budget,
   Category,
   CategoryType,
+  RecurringFrequency,
+  RecurringTransaction,
   ThemePreference,
   Transaction,
   TransactionType,
@@ -573,6 +576,173 @@ export async function copyLastMonthBudgets(db: SQLiteDatabase, currentMonth: str
     throw new Error('No budgets from last month to copy.');
   }
   return copied;
+}
+
+export async function listRecurringTransactions(
+  db: SQLiteDatabase,
+  includeDeleted = false,
+): Promise<RecurringTransaction[]> {
+  const owner = await getOwnerId(db);
+  if (includeDeleted) {
+    return db.getAllAsync<RecurringTransaction>(
+      'SELECT * FROM recurring_transactions WHERE owner = ? ORDER BY next_due_date, created_at',
+      owner,
+    );
+  }
+  return db.getAllAsync<RecurringTransaction>(
+    `SELECT * FROM recurring_transactions
+     WHERE owner = ? AND deleted_at IS NULL
+     ORDER BY active DESC, next_due_date, created_at`,
+    owner,
+  );
+}
+
+export async function getRecurringTransaction(
+  db: SQLiteDatabase,
+  id: string,
+): Promise<RecurringTransaction | null> {
+  const owner = await getOwnerId(db);
+  return db.getFirstAsync<RecurringTransaction>(
+    'SELECT * FROM recurring_transactions WHERE owner = ? AND id = ?',
+    owner,
+    id,
+  );
+}
+
+export async function saveRecurringTransaction(
+  db: SQLiteDatabase,
+  input: {
+    id?: string;
+    amount: number;
+    account: string;
+    category: string;
+    frequency: RecurringFrequency;
+    next_due_date: string;
+    active: boolean;
+  },
+): Promise<RecurringTransaction> {
+  const owner = await getOwnerId(db);
+  const amount = requirePositiveCentavos(input.amount);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.next_due_date)) {
+    throw new Error('Due date must be YYYY-MM-DD.');
+  }
+  if (!['weekly', 'monthly', 'yearly'].includes(input.frequency)) {
+    throw new Error('Frequency must be weekly, monthly, or yearly.');
+  }
+  const editing = Boolean(input.id);
+  await assertAccountUsable(db, input.account, editing);
+  await assertCategoryUsable(db, input.category, 'expense', editing);
+
+  const timestamp = nowIso();
+  const active = input.active ? 1 : 0;
+  if (input.id) {
+    const existing = await getRecurringTransaction(db, input.id);
+    if (!existing || existing.deleted_at) {
+      throw new Error('Bill not found.');
+    }
+    await db.runAsync(
+      `UPDATE recurring_transactions SET amount = ?, account = ?, category = ?, frequency = ?,
+        next_due_date = ?, active = ?, updated_at = ?, sync_status = 'pending'
+       WHERE id = ? AND owner = ?`,
+      amount,
+      input.account,
+      input.category,
+      input.frequency,
+      input.next_due_date,
+      active,
+      timestamp,
+      input.id,
+      owner,
+    );
+    const updated = await getRecurringTransaction(db, input.id);
+    if (!updated) {
+      throw new Error('Bill not found.');
+    }
+    return updated;
+  }
+
+  const id = createId();
+  await db.runAsync(
+    `INSERT INTO recurring_transactions (
+      id, owner, amount, account, category, frequency, next_due_date, active,
+      created_at, updated_at, deleted_at, sync_status, last_synced_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, 'pending', NULL)`,
+    id,
+    owner,
+    amount,
+    input.account,
+    input.category,
+    input.frequency,
+    input.next_due_date,
+    active,
+    timestamp,
+    timestamp,
+  );
+  const created = await getRecurringTransaction(db, id);
+  if (!created) {
+    throw new Error('Could not save the bill.');
+  }
+  return created;
+}
+
+export async function softDeleteRecurringTransaction(
+  db: SQLiteDatabase,
+  id: string,
+): Promise<void> {
+  const owner = await getOwnerId(db);
+  const timestamp = nowIso();
+  await db.runAsync(
+    `UPDATE recurring_transactions SET deleted_at = ?, updated_at = ?, sync_status = 'pending'
+     WHERE id = ? AND owner = ? AND deleted_at IS NULL`,
+    timestamp,
+    timestamp,
+    id,
+    owner,
+  );
+}
+
+export async function recordBillPayment(
+  db: SQLiteDatabase,
+  billId: string,
+  paymentDate: string,
+): Promise<{ transaction: Transaction; bill: RecurringTransaction }> {
+  const bill = await getRecurringTransaction(db, billId);
+  if (!bill || bill.deleted_at) {
+    throw new Error('Bill not found.');
+  }
+  if (bill.active !== 1) {
+    throw new Error('Inactive bills cannot record a payment.');
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(paymentDate)) {
+    throw new Error('Date must be YYYY-MM-DD.');
+  }
+
+  let created: Transaction | null = null;
+  let updatedBill: RecurringTransaction | null = null;
+  await db.withTransactionAsync(async () => {
+    created = await saveTransaction(db, {
+      type: 'expense',
+      amount: bill.amount,
+      account: bill.account,
+      destination_account: null,
+      category: bill.category,
+      date: paymentDate,
+      note: '',
+    });
+    updatedBill = await saveRecurringTransaction(db, {
+      id: bill.id,
+      amount: bill.amount,
+      account: bill.account,
+      category: bill.category,
+      frequency: bill.frequency,
+      next_due_date: advanceDueDate(bill.next_due_date, bill.frequency),
+      active: true,
+    });
+  });
+  if (!created || !updatedBill) {
+    throw new Error('Could not record the bill payment.');
+  }
+  return { transaction: created, bill: updatedBill };
 }
 
 export async function getLastAccountId(db: SQLiteDatabase): Promise<string | null> {

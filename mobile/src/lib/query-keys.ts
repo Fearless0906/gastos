@@ -10,4 +10,7 @@ export const queryKeys = {
   lastAccount: ['last-account'] as const,
   theme: ['theme'] as const,
   syncStatus: ['sync-status'] as const,
+  recurring: ['recurring'] as const,
+  recurringAll: ['recurring', 'all'] as const,
+  appLock: ['app-lock'] as const,
 };

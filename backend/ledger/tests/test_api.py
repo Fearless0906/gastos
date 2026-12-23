@@ -6,7 +6,7 @@ from django.test import TestCase
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from ledger.models import Account, Category, Transaction
+from ledger.models import Account, Category, RecurringTransaction, Transaction
 from ledger.tests.helpers import make_account, make_category, make_transaction, make_user
 
 
@@ -293,3 +293,115 @@ class SyncApiTests(TestCase):
         )
         self.assertEqual(again.status_code, 200)
         self.assertEqual(Transaction.objects.filter(owner=self.owner).count(), 1)
+
+    def _recurring_payload(self, record_id: str, account_id: str, category_id: str) -> dict:
+        return {
+            "id": record_id,
+            "amount": "899.00",
+            "account": account_id,
+            "category": category_id,
+            "frequency": "monthly",
+            "next_due_date": "2026-12-28",
+            "active": True,
+            "deleted_at": None,
+        }
+
+    def test_repeated_sync_does_not_duplicate_recurring_uuid(self):
+        account_id = str(uuid.uuid4())
+        category_id = str(uuid.uuid4())
+        recurring_id = str(uuid.uuid4())
+        payload = {
+            "accounts": [self._account_payload(account_id)],
+            "categories": [
+                {
+                    "id": category_id,
+                    "name": "Bills",
+                    "icon": "receipt",
+                    "color": "#6B4C9A",
+                    "type": "expense",
+                    "deleted_at": None,
+                }
+            ],
+            "recurring_transactions": [
+                self._recurring_payload(recurring_id, account_id, category_id)
+            ],
+        }
+        first = self.client.post("/api/sync/", payload, format="json")
+        second = self.client.post("/api/sync/", payload, format="json")
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(second.status_code, 200)
+        self.assertEqual(
+            RecurringTransaction.objects.filter(owner=self.owner, id=recurring_id).count(),
+            1,
+        )
+        self.assertEqual(RecurringTransaction.objects.filter(owner=self.owner).count(), 1)
+        self.assertEqual(first.data["recurring_transactions"][0]["amount"], "899.00")
+
+        pull = self.client.get("/api/sync/")
+        self.assertEqual(len(pull.data["recurring_transactions"]), 1)
+        self.assertEqual(pull.data["recurring_transactions"][0]["id"], recurring_id)
+
+    def test_sync_applies_recurring_soft_delete(self):
+        account_id = str(uuid.uuid4())
+        category_id = str(uuid.uuid4())
+        recurring_id = str(uuid.uuid4())
+        self.client.post(
+            "/api/sync/",
+            {
+                "accounts": [self._account_payload(account_id)],
+                "categories": [
+                    {
+                        "id": category_id,
+                        "name": "Bills",
+                        "icon": "receipt",
+                        "color": "#6B4C9A",
+                        "type": "expense",
+                        "deleted_at": None,
+                    }
+                ],
+                "recurring_transactions": [
+                    self._recurring_payload(recurring_id, account_id, category_id)
+                ],
+            },
+            format="json",
+        )
+        deleted = self._recurring_payload(recurring_id, account_id, category_id)
+        deleted["deleted_at"] = "2026-12-23T04:00:00+00:00"
+        response = self.client.post(
+            "/api/sync/",
+            {"recurring_transactions": [deleted]},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        bill = RecurringTransaction.objects.get(id=recurring_id)
+        self.assertIsNotNone(bill.deleted_at)
+
+    def test_other_user_cannot_read_recurring_uuid(self):
+        account_id = str(uuid.uuid4())
+        category_id = str(uuid.uuid4())
+        recurring_id = str(uuid.uuid4())
+        self.client.post(
+            "/api/sync/",
+            {
+                "accounts": [self._account_payload(account_id)],
+                "categories": [
+                    {
+                        "id": category_id,
+                        "name": "Bills",
+                        "icon": "receipt",
+                        "color": "#6B4C9A",
+                        "type": "expense",
+                        "deleted_at": None,
+                    }
+                ],
+                "recurring_transactions": [
+                    self._recurring_payload(recurring_id, account_id, category_id)
+                ],
+            },
+            format="json",
+        )
+        detail = self.other_client.get(f"/api/recurring-transactions/{recurring_id}/")
+        self.assertEqual(detail.status_code, 404)
+        listing = self.other_client.get("/api/recurring-transactions/")
+        ids = [row["id"] for row in listing.data]
+        self.assertNotIn(recurring_id, ids)
