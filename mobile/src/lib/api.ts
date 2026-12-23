@@ -1,3 +1,7 @@
+import Constants from 'expo-constants';
+import { Platform } from 'react-native';
+
+import { resolveApiBaseUrl } from '@/lib/api-url';
 import { clearTokens, getAccessToken, getRefreshToken, saveTokens } from '@/lib/token-store';
 
 export type AuthUser = {
@@ -21,7 +25,11 @@ export class ApiError extends Error {
 }
 
 function apiBaseUrl(): string {
-  return (process.env.EXPO_PUBLIC_API_URL ?? 'http://127.0.0.1:8000').replace(/\/$/, '');
+  return resolveApiBaseUrl(
+    process.env.EXPO_PUBLIC_API_URL,
+    Platform.OS,
+    Constants.expoConfig?.hostUri,
+  );
 }
 
 async function parseError(response: Response): Promise<string> {
