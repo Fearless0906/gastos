@@ -1,7 +1,8 @@
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
+import { PulseOnChange, ScalePress } from '@/components/motion';
 import { appendPesoKey, backspacePesoDraft, draftToCentavos, formatPhp } from '@/lib/money';
-import { useKubo } from '@/theme/use-kubo';
+import { useGastos } from '@/theme/use-gastos';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫'] as const;
 
@@ -22,7 +23,7 @@ export function AmountKeypad({
   showDisplay = true,
   showKeys = true,
 }: Props) {
-  const { colors } = useKubo();
+  const { colors } = useGastos();
 
   function press(key: (typeof KEYS)[number]) {
     if (key === '⌫') {
@@ -44,9 +45,11 @@ export function AmountKeypad({
             alignItems: 'center',
           }}>
           <Text style={{ color: colors.muted, fontSize: 14 }}>{label}</Text>
-          <Text style={{ color: colors.ink, fontSize: 34, fontWeight: '800', marginTop: 2 }}>
-            {formatPhp(draftToCentavos(draft))}
-          </Text>
+          <PulseOnChange value={draft || '0'}>
+            <Text style={{ color: colors.ink, fontSize: 34, fontWeight: '800', marginTop: 2 }}>
+              {formatPhp(draftToCentavos(draft))}
+            </Text>
+          </PulseOnChange>
           {caption ? (
             <Text style={{ color: colors.muted, fontSize: 13, marginTop: 6 }}>{caption}</Text>
           ) : null}
@@ -55,9 +58,10 @@ export function AmountKeypad({
       {showKeys ? (
         <View style={{ marginTop: showDisplay ? 16 : 0, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {KEYS.map((key) => (
-            <Pressable
+            <ScalePress
               key={key}
               onPress={() => press(key)}
+              scaleTo={0.94}
               style={{
                 width: '31%',
                 flexGrow: 1,
@@ -68,7 +72,7 @@ export function AmountKeypad({
                 justifyContent: 'center',
               }}>
               <Text style={{ color: colors.ink, fontSize: 22, fontWeight: '600' }}>{key}</Text>
-            </Pressable>
+            </ScalePress>
           ))}
         </View>
       ) : null}

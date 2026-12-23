@@ -15,7 +15,7 @@ import { useSession } from '@/auth/session-provider';
 import { useAppLock } from '@/lock/lock-provider';
 import { useSyncStatus } from '@/sync/sync-provider';
 import { useThemePreference } from '@/theme/theme-provider';
-import { useKubo } from '@/theme/use-kubo';
+import { useGastos } from '@/theme/use-gastos';
 
 function SettingsRow({
   icon,
@@ -32,7 +32,7 @@ function SettingsRow({
   onPress?: () => void;
   trailing?: ReactNode;
 }) {
-  const { colors } = useKubo();
+  const { colors } = useGastos();
   return (
     <Pressable
       onPress={onPress}
@@ -69,7 +69,7 @@ export default function SettingsScreen() {
   const { user, signOut } = useSession();
   const lock = useAppLock();
   const sync = useSyncStatus();
-  const { colors } = useKubo();
+  const { colors } = useGastos();
   const accountsQuery = useQuery({
     queryKey: queryKeys.accounts,
     queryFn: () => listAccounts(db),

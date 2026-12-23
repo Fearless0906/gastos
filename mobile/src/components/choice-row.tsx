@@ -1,7 +1,8 @@
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 
 import { CategoryBadge } from '@/components/category-badge';
-import { useKubo } from '@/theme/use-kubo';
+import { ScalePress } from '@/components/motion';
+import { useGastos } from '@/theme/use-gastos';
 
 type Option = { id: string; label: string; color?: string; icon?: string };
 
@@ -13,14 +14,15 @@ type Props = {
 };
 
 export function ChoiceRow({ options, selectedId, onSelect, wrap = false }: Props) {
-  const { colors } = useKubo();
+  const { colors } = useGastos();
 
   const chips = options.map((option) => {
     const selected = option.id === selectedId;
     return (
-      <Pressable
+      <ScalePress
         key={option.id}
         onPress={() => onSelect(option.id)}
+        scaleTo={0.94}
         style={{
           marginRight: wrap ? 0 : 8,
           borderRadius: 999,
@@ -42,7 +44,7 @@ export function ChoiceRow({ options, selectedId, onSelect, wrap = false }: Props
           }}>
           {option.label}
         </Text>
-      </Pressable>
+      </ScalePress>
     );
   });
 

@@ -105,7 +105,7 @@ export function LockProvider({ children }: { children: ReactNode }) {
       return;
     }
     const result = await LocalAuthentication.authenticateAsync({
-      promptMessage: 'Unlock Kubo',
+      promptMessage: 'Unlock Gastos',
       cancelLabel: 'Use PIN',
       disableDeviceFallback: true,
     });
@@ -166,7 +166,7 @@ export function LockProvider({ children }: { children: ReactNode }) {
   );
 
   if (!ready) {
-    return <LoadingState label="Opening Kubo" />;
+    return <LoadingState label="Opening Gastos" />;
   }
 
   return (
@@ -180,7 +180,7 @@ export function LockProvider({ children }: { children: ReactNode }) {
             paddingHorizontal: 24,
             backgroundColor: '#D5E3F4',
           }}>
-          <Text style={{ color: '#161616', fontSize: 24, fontWeight: '800' }}>Kubo is locked</Text>
+          <Text style={{ color: '#161616', fontSize: 24, fontWeight: '800' }}>Gastos is locked</Text>
           <Text style={{ marginTop: 8, textAlign: 'center', color: '#6F6A62' }}>
             Unlock with biometrics or your PIN.
           </Text>

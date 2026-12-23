@@ -6,11 +6,11 @@ import { ScreenBackground } from '@/components/screen-background';
 import { StatusBanners } from '@/components/status-banners';
 import { isValidPin } from '@/lib/pin';
 import { useAppLock } from '@/lock/lock-provider';
-import { useKubo } from '@/theme/use-kubo';
+import { useGastos } from '@/theme/use-gastos';
 
 export default function LockSettingsScreen() {
   const lock = useAppLock();
-  const { colors } = useKubo();
+  const { colors } = useGastos();
   const [pin, setPin] = useState('');
   const [confirm, setConfirm] = useState('');
   const [currentPin, setCurrentPin] = useState('');

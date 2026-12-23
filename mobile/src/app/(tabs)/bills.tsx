@@ -24,13 +24,13 @@ import { formatPhp } from '@/lib/money';
 import { queryKeys } from '@/lib/query-keys';
 import { useSyncStatus } from '@/sync/sync-provider';
 import type { RecurringTransaction } from '@/lib/types';
-import { useKubo } from '@/theme/use-kubo';
+import { useGastos } from '@/theme/use-gastos';
 
 export default function BillsScreen() {
   const db = useSQLiteContext();
   const sync = useSyncStatus();
   const invalidate = useInvalidateLedger();
-  const { colors } = useKubo();
+  const { colors } = useGastos();
   const today = manilaToday();
   const weekEnd = shiftIsoDate(today, 6);
   const month = monthStart(today);
@@ -177,7 +177,7 @@ export default function BillsScreen() {
             }}>
             <Text style={{ color: colors.ink, fontWeight: '600' }}>No bills yet</Text>
             <Text style={{ color: colors.muted, marginTop: 4 }}>
-              Add a weekly, monthly, or yearly bill. Kubo asks before recording each payment.
+              Add a weekly, monthly, or yearly bill. Gastos asks before recording each payment.
             </Text>
           </View>
         ) : null}

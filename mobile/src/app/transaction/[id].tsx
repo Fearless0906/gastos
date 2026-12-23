@@ -10,12 +10,12 @@ import { StatusBanners } from '@/components/status-banners';
 import { TransactionForm } from '@/components/transaction-form';
 import { getTransaction, saveTransaction, softDeleteTransaction } from '@/db/repo';
 import { useInvalidateLedger } from '@/hooks/use-invalidate';
-import { useKubo } from '@/theme/use-kubo';
+import { useGastos } from '@/theme/use-gastos';
 
 export default function EditTransactionScreen() {
   const db = useSQLiteContext();
   const invalidate = useInvalidateLedger();
-  const { colors } = useKubo();
+  const { colors } = useGastos();
   const { id } = useLocalSearchParams<{ id: string }>();
   const query = useQuery({
     queryKey: ['transaction', id],

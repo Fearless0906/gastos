@@ -1,4 +1,4 @@
-export const kubo = {
+export const gastos = {
   light: {
     gradient: ['#D5E3F4', '#E7EEF6', '#F4E8CF'] as const,
     card: '#FFFFFF',
@@ -43,4 +43,4 @@ export const kubo = {
   },
 } as const;
 
-export type KuboPalette = (typeof kubo)['light'] | (typeof kubo)['dark'];
+export type GastosPalette = (typeof gastos)['light'] | (typeof gastos)['dark'];

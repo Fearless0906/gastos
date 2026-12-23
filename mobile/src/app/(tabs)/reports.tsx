@@ -3,6 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 
 import { AppHeader } from '@/components/app-header';
+import { GrowBar } from '@/components/motion';
 import { ProgressBar } from '@/components/progress-bar';
 import { LoadingState, MessageState } from '@/components/screen-state';
 import { ScreenBackground } from '@/components/screen-background';
@@ -14,14 +15,14 @@ import { formatPhp, formatPhpCompact, formatPhpThousands } from '@/lib/money';
 import { queryKeys } from '@/lib/query-keys';
 import { useSyncStatus } from '@/sync/sync-provider';
 import { compareWithLastMonth, sixMonthTrend } from '@/lib/reports';
-import { useKubo } from '@/theme/use-kubo';
+import { useGastos } from '@/theme/use-gastos';
 
 const BAR_COLORS = ['#111111', '#8B5A2B', '#2B5F8A', '#C4A15A', '#6B4C9A'];
 
 export default function ReportsScreen() {
   const db = useSQLiteContext();
   const sync = useSyncStatus();
-  const { colors } = useKubo();
+  const { colors } = useGastos();
   const month = monthStart(manilaToday());
   const transactionsQuery = useQuery({
     queryKey: queryKeys.transactions,
@@ -163,13 +164,10 @@ export default function ReportsScreen() {
                   <Text style={{ color: colors.muted, fontSize: 11, marginBottom: 6 }}>
                     {formatPhpThousands(row.amount).replace('₱', '')}
                   </Text>
-                  <View
-                    style={{
-                      width: '100%',
-                      height,
-                      borderRadius: 10,
-                      backgroundColor: current ? colors.gold : colors.goldSoft,
-                    }}
+                  <GrowBar
+                    height={height}
+                    delay={index * 60}
+                    color={current ? colors.gold : colors.goldSoft}
                   />
                   <Text style={{ color: colors.muted, fontSize: 12, marginTop: 6 }}>{label}</Text>
                 </View>

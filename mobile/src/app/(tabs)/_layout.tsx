@@ -1,13 +1,14 @@
 import { Tabs } from 'expo-router';
 
-import { KuboTabBar } from '@/components/kubo-tab-bar';
+import { GastosTabBar } from '@/components/gastos-tab-bar';
 
 export default function TabsLayout() {
   return (
     <Tabs
-      tabBar={() => <KuboTabBar />}
+      tabBar={() => <GastosTabBar />}
       screenOptions={{
         headerShown: false,
+        animation: 'shift',
         tabBarStyle: { display: 'none' },
       }}>
       <Tabs.Screen name="index" options={{ title: 'Home' }} />

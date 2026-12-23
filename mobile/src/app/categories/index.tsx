@@ -11,12 +11,12 @@ import { StatusBanners } from '@/components/status-banners';
 import { listCategories, softDeleteCategory } from '@/db/repo';
 import { useInvalidateLedger } from '@/hooks/use-invalidate';
 import { queryKeys } from '@/lib/query-keys';
-import { useKubo } from '@/theme/use-kubo';
+import { useGastos } from '@/theme/use-gastos';
 
 export default function CategoriesScreen() {
   const db = useSQLiteContext();
   const invalidate = useInvalidateLedger();
-  const { colors } = useKubo();
+  const { colors } = useGastos();
   const categoriesQuery = useQuery({
     queryKey: queryKeys.categories,
     queryFn: () => listCategories(db),

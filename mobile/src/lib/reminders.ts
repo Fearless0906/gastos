@@ -56,7 +56,7 @@ export async function rescheduleBillReminders(
     await Notifications.scheduleNotificationAsync({
       content: {
         title: 'Bill reminder',
-        body: `${label} is due ${when}. Open Kubo to confirm the payment.`,
+        body: `${label} is due ${when}. Open Gastos to confirm the payment.`,
         data: { billId: reminder.billId },
       },
       trigger: {

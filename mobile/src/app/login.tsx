@@ -6,12 +6,12 @@ import { NestedHeader } from '@/components/app-header';
 import { ScreenBackground } from '@/components/screen-background';
 import { useSession } from '@/auth/session-provider';
 import { useSyncStatus } from '@/sync/sync-provider';
-import { useKubo } from '@/theme/use-kubo';
+import { useGastos } from '@/theme/use-gastos';
 
 export default function LoginScreen() {
   const { signIn } = useSession();
   const sync = useSyncStatus();
-  const { colors } = useKubo();
+  const { colors } = useGastos();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -23,7 +23,7 @@ export default function LoginScreen() {
       <NestedHeader title="Log in" />
       <View style={{ paddingHorizontal: 20, paddingTop: 12 }}>
         <Text style={{ color: colors.muted }}>
-          Use the email and password for your Kubo account. Records stay on this device first, then
+          Use the email and password for your Gastos account. Records stay on this device first, then
           sync.
         </Text>
         <TextInput
