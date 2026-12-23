@@ -1,29 +1,38 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Link, router } from 'expo-router';
+import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { NestedHeader } from '@/components/app-header';
 import { AmountKeypad } from '@/components/amount-keypad';
 import { ChoiceRow } from '@/components/choice-row';
-import { DateStepper } from '@/components/date-stepper';
+import { Icon } from '@/components/icon';
 import { LoadingState, MessageState } from '@/components/screen-state';
+import { ScreenBackground } from '@/components/screen-background';
 import { StatusBanners } from '@/components/status-banners';
 import {
   getLastAccountId,
   listAccounts,
+  listAllBudgets,
   listCategories,
+  listTransactions,
   saveTransaction,
   setLastAccountId,
 } from '@/db/repo';
 import { useInvalidateLedger } from '@/hooks/use-invalidate';
-import { manilaToday } from '@/lib/manila';
-import { draftToCentavos } from '@/lib/money';
+import { calculateSafeToSpend } from '@/lib/budgets';
+import { formatNumericDate, manilaToday } from '@/lib/manila';
+import { draftToCentavos, formatPhp } from '@/lib/money';
 import { queryKeys } from '@/lib/query-keys';
+import { useKubo } from '@/theme/use-kubo';
+
+const QUICK_AMOUNTS = ['50', '100', '250', '500'];
 
 export default function AddExpenseScreen() {
   const db = useSQLiteContext();
   const invalidate = useInvalidateLedger();
+  const { colors } = useKubo();
   const accountsQuery = useQuery({
     queryKey: queryKeys.accounts,
     queryFn: () => listAccounts(db),
@@ -35,6 +44,14 @@ export default function AddExpenseScreen() {
   const lastAccountQuery = useQuery({
     queryKey: queryKeys.lastAccount,
     queryFn: () => getLastAccountId(db),
+  });
+  const budgetsQuery = useQuery({
+    queryKey: queryKeys.budgetsAll,
+    queryFn: () => listAllBudgets(db),
+  });
+  const transactionsQuery = useQuery({
+    queryKey: queryKeys.transactions,
+    queryFn: () => listTransactions(db),
   });
 
   const expenseCategories = useMemo(
@@ -50,10 +67,21 @@ export default function AddExpenseScreen() {
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
 
   const accounts = accountsQuery.data ?? [];
   const rememberedAccount = accounts.find((account) => account.id === lastAccountQuery.data);
   const selectedAccountId = accountId ?? rememberedAccount?.id ?? accounts[0]?.id ?? null;
+  const selectedAccount = accounts.find((account) => account.id === selectedAccountId);
+  const figures = calculateSafeToSpend(
+    transactionsQuery.data ?? [],
+    budgetsQuery.data ?? [],
+    manilaToday(),
+  );
+  const budgetCaption =
+    figures.kind === 'no-budget'
+      ? 'Set a budget to track what is left'
+      : `Budget left ${formatPhp(figures.budgetLeft < 0 ? 0 : figures.budgetLeft)}`;
 
   const saveMutation = useMutation({
     mutationFn: async () => {
@@ -84,6 +112,11 @@ export default function AddExpenseScreen() {
       setError(null);
       setSaved(true);
       await invalidate();
+      if (router.canGoBack()) {
+        router.back();
+      } else {
+        router.replace('/');
+      }
     },
     onError: (err: Error) => {
       setSaved(false);
@@ -91,7 +124,13 @@ export default function AddExpenseScreen() {
     },
   });
 
-  if (accountsQuery.isLoading || categoriesQuery.isLoading || lastAccountQuery.isLoading) {
+  if (
+    accountsQuery.isLoading ||
+    categoriesQuery.isLoading ||
+    lastAccountQuery.isLoading ||
+    budgetsQuery.isLoading ||
+    transactionsQuery.isLoading
+  ) {
     return <LoadingState label="Loading add expense" />;
   }
   if (accountsQuery.isError || categoriesQuery.isError || lastAccountQuery.isError) {
@@ -110,7 +149,8 @@ export default function AddExpenseScreen() {
   }
   if ((accountsQuery.data ?? []).length === 0) {
     return (
-      <View className="flex-1 bg-ink-50 dark:bg-ink-900">
+      <ScreenBackground>
+        <NestedHeader title="Add expense" />
         <StatusBanners />
         <MessageState
           title="Add an account first"
@@ -118,12 +158,13 @@ export default function AddExpenseScreen() {
           actionLabel="Manage accounts"
           onAction={() => router.push('/accounts')}
         />
-      </View>
+      </ScreenBackground>
     );
   }
   if (expenseCategories.length === 0) {
     return (
-      <View className="flex-1 bg-ink-50 dark:bg-ink-900">
+      <ScreenBackground>
+        <NestedHeader title="Add expense" />
         <StatusBanners />
         <MessageState
           title="No expense categories"
@@ -131,14 +172,17 @@ export default function AddExpenseScreen() {
           actionLabel="Manage categories"
           onAction={() => router.push('/categories')}
         />
-      </View>
+      </ScreenBackground>
     );
   }
 
   return (
-    <View className="flex-1 bg-ink-50 dark:bg-ink-900">
+    <ScreenBackground>
+      <NestedHeader title="Add expense" />
       <StatusBanners />
-      <ScrollView className="flex-1 px-4" contentContainerClassName="pb-8 pt-3">
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 20, paddingTop: 8 }}>
         <AmountKeypad
           draft={amountDraft}
           onChange={(next) => {
@@ -146,14 +190,116 @@ export default function AddExpenseScreen() {
             setError(null);
             setSaved(false);
           }}
+          caption={budgetCaption}
+          showKeys={false}
         />
 
-        <Text className="mt-4 text-sm font-medium text-ink-700 dark:text-ink-100">Category</Text>
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
+          {QUICK_AMOUNTS.map((amount) => {
+            const selected = amountDraft === amount;
+            return (
+              <Pressable
+                key={amount}
+                onPress={() => {
+                  setAmountDraft(amount);
+                  setError(null);
+                  setSaved(false);
+                }}
+                style={{
+                  flex: 1,
+                  backgroundColor: selected ? colors.cream : colors.card,
+                  borderRadius: 999,
+                  paddingVertical: 10,
+                  alignItems: 'center',
+                }}>
+                <Text style={{ color: colors.ink, fontWeight: selected ? '700' : '500' }}>
+                  ₱{amount}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <View style={{ flexDirection: 'row', gap: 12, marginTop: 16 }}>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: colors.muted, fontSize: 13, marginBottom: 6 }}>
+              Account (last used)
+            </Text>
+            <Pressable
+              onPress={() => setAccountOpen((open) => !open)}
+              style={{
+                backgroundColor: colors.card,
+                borderRadius: 18,
+                paddingHorizontal: 14,
+                paddingVertical: 12,
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+              }}>
+              <Text style={{ color: colors.ink, fontWeight: '600' }}>
+                {selectedAccount?.name ?? 'Account'}
+              </Text>
+              <Text style={{ color: colors.muted }}>▾</Text>
+            </Pressable>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: colors.muted, fontSize: 13, marginBottom: 6 }}>Date</Text>
+            <View
+              style={{
+                backgroundColor: colors.card,
+                borderRadius: 18,
+                paddingHorizontal: 14,
+                paddingVertical: 12,
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+              }}>
+              <Text style={{ color: colors.ink, fontWeight: '600' }}>{formatNumericDate(date)}</Text>
+              <Icon name="calendar" color={colors.muted} size={16} />
+            </View>
+          </View>
+        </View>
+        {accountOpen ? (
+          <View style={{ marginTop: 8 }}>
+            <ChoiceRow
+              options={accounts.map((account) => ({ id: account.id, label: account.name }))}
+              selectedId={selectedAccountId}
+              onSelect={(id) => {
+                setAccountId(id);
+                setAccountOpen(false);
+              }}
+            />
+          </View>
+        ) : null}
+
+        <View
+          style={{
+            marginTop: 12,
+            backgroundColor: colors.card,
+            borderRadius: 18,
+            paddingHorizontal: 14,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+          }}>
+          <Icon name="note" color={colors.muted} size={16} />
+          <TextInput
+            value={note}
+            onChangeText={setNote}
+            placeholder="Add a note (optional)"
+            placeholderTextColor={colors.muted}
+            style={{ flex: 1, paddingVertical: 12, color: colors.ink, fontSize: 15 }}
+          />
+        </View>
+
+        <Text style={{ color: colors.muted, fontSize: 13, marginTop: 12 }}>Category</Text>
         <ChoiceRow
+          wrap
           options={expenseCategories.map((category) => ({
             id: category.id,
             label: category.name,
             color: category.color,
+            icon: category.icon,
           }))}
           selectedId={categoryId}
           onSelect={(id) => {
@@ -162,48 +308,40 @@ export default function AddExpenseScreen() {
           }}
         />
 
-        <Text className="mt-4 text-sm font-medium text-ink-700 dark:text-ink-100">Account</Text>
-        <ChoiceRow
-          options={(accountsQuery.data ?? []).map((account) => ({
-            id: account.id,
-            label: account.name,
-          }))}
-          selectedId={selectedAccountId}
-          onSelect={setAccountId}
-        />
-
-        <Text className="mt-4 text-sm font-medium text-ink-700 dark:text-ink-100">Date</Text>
-        <DateStepper value={date} onChange={setDate} />
-
-        <Text className="mt-4 text-sm font-medium text-ink-700 dark:text-ink-100">Note</Text>
-        <TextInput
-          value={note}
-          onChangeText={setNote}
-          placeholder="Optional"
-          placeholderTextColor="#5C6570"
-          className="mt-2 rounded-2xl bg-white px-4 py-3 text-base text-ink-900 dark:bg-ink-900 dark:text-ink-50"
-        />
-
         {error && !(error === 'Choose a category.' && categoryId) ? (
-          <Text className="mt-3 text-sm text-red-700 dark:text-red-300">{error}</Text>
+          <Text style={{ marginTop: 12, color: colors.danger }}>{error}</Text>
         ) : null}
         {saved ? (
-          <Text className="mt-3 text-sm text-peso dark:text-peso-dark">Expense saved.</Text>
+          <Text style={{ marginTop: 12, color: colors.success }}>Expense saved.</Text>
         ) : null}
 
+      </ScrollView>
+      <View style={{ paddingHorizontal: 20, paddingTop: 8 }}>
+        <AmountKeypad
+          draft={amountDraft}
+          onChange={(next) => {
+            setAmountDraft(next);
+            setError(null);
+            setSaved(false);
+          }}
+          showDisplay={false}
+        />
+      </View>
+      <View style={{ paddingHorizontal: 20, paddingBottom: 16, paddingTop: 8 }}>
         <Pressable
           onPress={() => saveMutation.mutate()}
           disabled={saveMutation.isPending}
-          className="mt-5 items-center rounded-full bg-peso py-4 dark:bg-peso-dark">
-          <Text className="text-base font-semibold text-white dark:text-ink-900">
-            {saveMutation.isPending ? 'Saving…' : 'Save expense'}
+          style={{
+            backgroundColor: colors.black,
+            borderRadius: 999,
+            paddingVertical: 16,
+            alignItems: 'center',
+          }}>
+          <Text style={{ color: colors.card, fontWeight: '700', fontSize: 16 }}>
+            {saveMutation.isPending ? 'Saving…' : `Save ${formatPhp(centavos)}`}
           </Text>
         </Pressable>
-
-        <Link href="/transactions" className="mt-4 text-center text-sm text-ink-700 dark:text-ink-100">
-          View transactions
-        </Link>
-      </ScrollView>
-    </View>
+      </View>
+    </ScreenBackground>
   );
 }

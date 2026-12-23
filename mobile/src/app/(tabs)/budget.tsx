@@ -3,9 +3,14 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { AppHeader } from '@/components/app-header';
+import { CategoryBadge } from '@/components/category-badge';
+import { Icon } from '@/components/icon';
 import { ProgressBar } from '@/components/progress-bar';
 import { LoadingState, MessageState } from '@/components/screen-state';
+import { ScreenBackground } from '@/components/screen-background';
 import { StatusBanners } from '@/components/status-banners';
+import { StatusChip } from '@/components/status-chip';
 import {
   copyLastMonthBudgets,
   listBudgets,
@@ -16,24 +21,27 @@ import {
 } from '@/db/repo';
 import { useInvalidateLedger } from '@/hooks/use-invalidate';
 import {
-  budgetWarningIcon,
-  budgetWarningLabel,
   categoryBudgetProgress,
   categorySpending,
   progressPercent,
+  spentThisMonth,
+  totalBudget,
 } from '@/lib/budgets';
 import { formatMonthLabel, manilaToday, monthStart } from '@/lib/manila';
-import { centavosToPesoInput, formatPhp, parsePesoInputToCentavos } from '@/lib/money';
+import { centavosToPesoInput, formatPhpCompact, parsePesoInputToCentavos } from '@/lib/money';
 import { queryKeys } from '@/lib/query-keys';
 import { useSyncStatus } from '@/sync/sync-provider';
+import { useKubo } from '@/theme/use-kubo';
 
 export default function BudgetScreen() {
   const db = useSQLiteContext();
   const sync = useSyncStatus();
   const invalidate = useInvalidateLedger();
+  const { colors } = useKubo();
   const today = manilaToday();
   const month = monthStart(today);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
 
@@ -50,11 +58,18 @@ export default function BudgetScreen() {
     queryFn: () => listTransactions(db),
   });
 
-  const expenseCategories = (categoriesQuery.data ?? []).filter(
-    (category) => category.type === 'expense',
-  );
   const budgets = budgetsQuery.data ?? [];
   const budgetByCategory = new Map(budgets.map((budget) => [budget.category, budget]));
+  const expenseCategories = (categoriesQuery.data ?? [])
+    .filter((category) => category.type === 'expense')
+    .sort((left, right) => {
+      const leftBudget = budgetByCategory.has(left.id) ? 0 : 1;
+      const rightBudget = budgetByCategory.has(right.id) ? 0 : 1;
+      if (leftBudget !== rightBudget) {
+        return leftBudget - rightBudget;
+      }
+      return left.name.localeCompare(right.name);
+    });
   const progress = categoryBudgetProgress(
     categoriesQuery.data ?? [],
     budgets,
@@ -62,6 +77,8 @@ export default function BudgetScreen() {
     month,
   );
   const progressByCategory = new Map(progress.map((row) => [row.categoryId, row]));
+  const spentTotal = spentThisMonth(transactionsQuery.data ?? [], month);
+  const budgetTotal = totalBudget(budgets, month);
 
   const saveMutation = useMutation({
     mutationFn: async (categoryId: string) => {
@@ -83,6 +100,7 @@ export default function BudgetScreen() {
     onSuccess: async (_result, categoryId) => {
       setError(null);
       setCopied(null);
+      setEditingId(null);
       setDrafts((current) => {
         const next = { ...current };
         delete next[categoryId];
@@ -128,35 +146,62 @@ export default function BudgetScreen() {
     );
   }
 
+  const monthName = formatMonthLabel(month).split(' ')[0];
+
   return (
-    <View className="flex-1 bg-ink-50 dark:bg-ink-900">
+    <ScreenBackground>
       <StatusBanners />
+      <AppHeader />
       <ScrollView
-        className="flex-1 px-4"
-        contentContainerClassName="pb-8 pt-3"
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 140, paddingTop: 8 }}
         refreshControl={
           <RefreshControl refreshing={sync.syncing} onRefresh={() => sync.syncNow()} />
         }>
-        <Text className="text-sm text-ink-700 dark:text-ink-100">{formatMonthLabel(month)}</Text>
-        <Pressable
-          onPress={() => copyMutation.mutate()}
-          disabled={copyMutation.isPending}
-          className="mt-3 items-center rounded-full bg-white py-3 dark:bg-ink-700">
-          <Text className="font-medium text-ink-900 dark:text-ink-50">
-            {copyMutation.isPending ? 'Copying…' : 'Copy last month'}
-          </Text>
-        </Pressable>
+        <View
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'flex-start',
+            gap: 12,
+          }}>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: colors.ink, fontSize: 26, fontWeight: '800' }}>
+              {monthName} Budget
+            </Text>
+            <Text style={{ color: colors.muted, marginTop: 4 }}>
+              {formatPhpCompact(spentTotal)} / {formatPhpCompact(budgetTotal)} spent
+            </Text>
+          </View>
+          <Pressable
+            onPress={() => copyMutation.mutate()}
+            disabled={copyMutation.isPending}
+            style={{
+              backgroundColor: colors.card,
+              borderRadius: 999,
+              paddingHorizontal: 12,
+              paddingVertical: 10,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 6,
+            }}>
+            <Icon name="copy" color={colors.ink} size={14} />
+            <Text style={{ color: colors.ink, fontWeight: '600', fontSize: 13 }}>
+              {copyMutation.isPending ? 'Copying…' : 'Copy last month'}
+            </Text>
+          </Pressable>
+        </View>
         {copied ? (
-          <Text className="mt-3 text-sm text-peso dark:text-peso-dark">{copied}</Text>
+          <Text style={{ marginTop: 10, color: colors.success }}>{copied}</Text>
         ) : null}
-        {error ? <Text className="mt-3 text-sm text-red-700 dark:text-red-300">{error}</Text> : null}
+        {error ? <Text style={{ marginTop: 10, color: colors.danger }}>{error}</Text> : null}
 
         {expenseCategories.length === 0 ? (
-          <View className="mt-10 items-center">
-            <Text className="text-lg font-semibold text-ink-900 dark:text-ink-50">
+          <View style={{ marginTop: 40, alignItems: 'center' }}>
+            <Text style={{ color: colors.ink, fontSize: 18, fontWeight: '700' }}>
               No expense categories
             </Text>
-            <Text className="mt-2 text-center text-ink-700 dark:text-ink-100">
+            <Text style={{ color: colors.muted, marginTop: 8, textAlign: 'center' }}>
               Add an expense category before setting a monthly budget.
             </Text>
           </View>
@@ -168,49 +213,82 @@ export default function BudgetScreen() {
           const spent = categorySpending(transactionsQuery.data ?? [], month, category.id);
           const draft =
             drafts[category.id] ?? (existing ? centavosToPesoInput(existing.amount) : '');
+          const percent = row ? progressPercent(row.spent, row.budgetAmount) : 0;
+          const remaining = existing ? Math.max(0, existing.amount - spent) : 0;
+          const editing = editingId === category.id;
           return (
-            <View key={category.id} className="mt-3 rounded-2xl bg-white px-4 py-4 dark:bg-ink-700">
-              <Text className="text-base font-medium text-ink-900 dark:text-ink-50">
-                {category.name}
-              </Text>
-              <Text className="mt-1 text-sm text-ink-700 dark:text-ink-100">
-                Spent {formatPhp(spent)}
-                {existing ? ` of ${formatPhp(existing.amount)}` : ''}
-              </Text>
+            <Pressable
+              key={category.id}
+              onPress={() => setEditingId(category.id)}
+              style={{
+                marginTop: 12,
+                backgroundColor: colors.card,
+                borderRadius: 24,
+                padding: 16,
+              }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <CategoryBadge name={category.name} icon={category.icon} size={28} />
+                <Text style={{ color: colors.ink, fontWeight: '700', flex: 1 }}>{category.name}</Text>
+                {row ? <StatusChip warning={row.warning} percent={percent} /> : null}
+              </View>
               {row ? (
-                <View className="mt-3">
-                  <ProgressBar
-                    percent={progressPercent(row.spent, row.budgetAmount)}
-                    label={`${progressPercent(row.spent, row.budgetAmount)}% used`}
-                  />
-                  <Text className="mt-2 text-sm font-medium text-ink-900 dark:text-ink-50">
-                    {budgetWarningIcon(row.warning)} {budgetWarningLabel(row.warning)}
-                  </Text>
+                <View style={{ marginTop: 12 }}>
+                  <ProgressBar percent={percent} warning={row.warning} />
                 </View>
               ) : (
-                <Text className="mt-2 text-sm text-ink-700 dark:text-ink-100">No budget set</Text>
+                <Text style={{ color: colors.muted, marginTop: 10 }}>No budget set</Text>
               )}
-              <TextInput
-                value={draft}
-                onChangeText={(value) =>
-                  setDrafts((current) => ({ ...current, [category.id]: value }))
-                }
-                placeholder="Monthly amount"
-                placeholderTextColor="#5C6570"
-                keyboardType="decimal-pad"
-                className="mt-3 rounded-2xl bg-ink-50 px-4 py-3 text-base text-ink-900 dark:bg-ink-900 dark:text-ink-50"
-              />
-              <Pressable
-                onPress={() => saveMutation.mutate(category.id)}
-                className="mt-3 items-center rounded-full bg-peso py-3 dark:bg-peso-dark">
-                <Text className="font-semibold text-white dark:text-ink-900">
-                  {existing ? 'Update budget' : 'Save budget'}
+              <View
+                style={{
+                  marginTop: 10,
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                }}>
+                <Text style={{ color: colors.ink }}>
+                  {formatPhpCompact(spent)}
+                  {existing ? ` / ${formatPhpCompact(existing.amount)}` : ''}
                 </Text>
-              </Pressable>
-            </View>
+                <Text style={{ color: colors.muted }}>
+                  {existing ? `${formatPhpCompact(remaining)} left` : 'Tap to set'}
+                </Text>
+              </View>
+              {editing ? (
+                <View style={{ marginTop: 12 }}>
+                  <TextInput
+                    value={draft}
+                    onChangeText={(value) =>
+                      setDrafts((current) => ({ ...current, [category.id]: value }))
+                    }
+                    placeholder="Monthly amount"
+                    placeholderTextColor={colors.muted}
+                    keyboardType="decimal-pad"
+                    style={{
+                      backgroundColor: colors.cardMuted,
+                      borderRadius: 16,
+                      paddingHorizontal: 14,
+                      paddingVertical: 12,
+                      color: colors.ink,
+                    }}
+                  />
+                  <Pressable
+                    onPress={() => saveMutation.mutate(category.id)}
+                    style={{
+                      marginTop: 10,
+                      backgroundColor: colors.black,
+                      borderRadius: 999,
+                      paddingVertical: 12,
+                      alignItems: 'center',
+                    }}>
+                    <Text style={{ color: colors.card, fontWeight: '700' }}>
+                      {existing ? 'Update budget' : 'Save budget'}
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : null}
+            </Pressable>
           );
         })}
       </ScrollView>
-    </View>
+    </ScreenBackground>
   );
 }

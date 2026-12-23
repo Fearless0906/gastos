@@ -1,17 +1,21 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text } from 'react-native';
 
+import { NestedHeader } from '@/components/app-header';
 import { LoadingState, MessageState } from '@/components/screen-state';
+import { ScreenBackground } from '@/components/screen-background';
 import { StatusBanners } from '@/components/status-banners';
 import { TransactionForm } from '@/components/transaction-form';
 import { getTransaction, saveTransaction, softDeleteTransaction } from '@/db/repo';
 import { useInvalidateLedger } from '@/hooks/use-invalidate';
+import { useKubo } from '@/theme/use-kubo';
 
 export default function EditTransactionScreen() {
   const db = useSQLiteContext();
   const invalidate = useInvalidateLedger();
+  const { colors } = useKubo();
   const { id } = useLocalSearchParams<{ id: string }>();
   const query = useQuery({
     queryKey: ['transaction', id],
@@ -50,21 +54,22 @@ export default function EditTransactionScreen() {
   }
 
   return (
-    <View className="flex-1 bg-ink-50 dark:bg-ink-900">
+    <ScreenBackground>
+      <NestedHeader title="Edit transaction" />
       <StatusBanners />
       <TransactionForm
         type={query.data.type}
         initial={query.data}
-        submitLabel="Save changes"
+        submitLabel="Save"
         onSubmit={async (input) => {
           await saveTransaction(db, { id, type: query.data!.type, ...input });
           await invalidate();
           router.back();
         }}
       />
-      <Pressable onPress={() => deleteMutation.mutate()} className="items-center py-4">
-        <Text className="text-sm text-red-700 dark:text-red-300">Delete transaction</Text>
+      <Pressable onPress={() => deleteMutation.mutate()} style={{ alignItems: 'center', padding: 16 }}>
+        <Text style={{ color: colors.danger }}>Delete transaction</Text>
       </Pressable>
-    </View>
+    </ScreenBackground>
   );
 }

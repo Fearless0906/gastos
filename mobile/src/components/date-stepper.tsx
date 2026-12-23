@@ -1,6 +1,8 @@
 import { Pressable, Text, View } from 'react-native';
 
-import { formatDayHeading, manilaToday, shiftIsoDate } from '@/lib/manila';
+import { Icon } from '@/components/icon';
+import { formatNumericDate, manilaToday, shiftIsoDate } from '@/lib/manila';
+import { useKubo } from '@/theme/use-kubo';
 
 type Props = {
   value: string;
@@ -8,20 +10,32 @@ type Props = {
 };
 
 export function DateStepper({ value, onChange }: Props) {
+  const { colors } = useKubo();
   const today = manilaToday();
   return (
-    <View className="mt-2 flex-row items-center justify-between rounded-2xl bg-white px-3 py-3 dark:bg-ink-900">
-      <Pressable onPress={() => onChange(shiftIsoDate(value, -1))} className="px-3 py-2">
-        <Text className="text-lg text-ink-900 dark:text-ink-50">‹</Text>
+    <View
+      style={{
+        backgroundColor: colors.card,
+        borderRadius: 18,
+        paddingHorizontal: 12,
+        paddingVertical: 12,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+      }}>
+      <Pressable onPress={() => onChange(shiftIsoDate(value, -1))} style={{ padding: 6 }}>
+        <Text style={{ color: colors.ink, fontSize: 18 }}>‹</Text>
       </Pressable>
-      <Pressable onPress={() => onChange(today)}>
-        <Text className="text-base font-medium text-ink-900 dark:text-ink-50">
-          {formatDayHeading(value, today)}
+      <Pressable
+        onPress={() => onChange(today)}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Text style={{ color: colors.ink, fontSize: 15, fontWeight: '600' }}>
+          {formatNumericDate(value)}
         </Text>
-        <Text className="text-center text-xs text-ink-700 dark:text-ink-100">{value}</Text>
+        <Icon name="calendar" color={colors.muted} size={16} />
       </Pressable>
-      <Pressable onPress={() => onChange(shiftIsoDate(value, 1))} className="px-3 py-2">
-        <Text className="text-lg text-ink-900 dark:text-ink-50">›</Text>
+      <Pressable onPress={() => onChange(shiftIsoDate(value, 1))} style={{ padding: 6 }}>
+        <Text style={{ color: colors.ink, fontSize: 18 }}>›</Text>
       </Pressable>
     </View>
   );

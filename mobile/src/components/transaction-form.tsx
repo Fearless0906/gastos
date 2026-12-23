@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { AmountKeypad } from '@/components/amount-keypad';
 import { ChoiceRow } from '@/components/choice-row';
@@ -9,9 +9,10 @@ import { DateStepper } from '@/components/date-stepper';
 import { LoadingState, MessageState } from '@/components/screen-state';
 import { getLastAccountId, listAccounts, listCategories } from '@/db/repo';
 import { manilaToday } from '@/lib/manila';
-import { centavosToPesoInput, draftToCentavos } from '@/lib/money';
+import { centavosToPesoInput, draftToCentavos, formatPhp } from '@/lib/money';
 import { queryKeys } from '@/lib/query-keys';
 import type { Transaction, TransactionType } from '@/lib/types';
+import { useKubo } from '@/theme/use-kubo';
 
 type Props = {
   type: TransactionType;
@@ -29,6 +30,7 @@ type Props = {
 
 export function TransactionForm({ type, initial, submitLabel, onSubmit }: Props) {
   const db = useSQLiteContext();
+  const { colors } = useKubo();
   const accountsQuery = useQuery({
     queryKey: queryKeys.accounts,
     queryFn: () => listAccounts(db),
@@ -105,12 +107,7 @@ export function TransactionForm({ type, initial, submitLabel, onSubmit }: Props)
     );
   }
   if (selectableAccounts.length === 0) {
-    return (
-      <MessageState
-        title="Add an account first"
-        message="Transactions need an account."
-      />
-    );
+    return <MessageState title="Add an account first" message="Transactions need an account." />;
   }
   if (type !== 'transfer' && categories.length === 0) {
     return (
@@ -130,20 +127,30 @@ export function TransactionForm({ type, initial, submitLabel, onSubmit }: Props)
   }
 
   return (
-    <ScrollView className="flex-1 px-4" contentContainerClassName="pb-8 pt-3">
+    <ScrollView
+      style={{ flex: 1 }}
+      contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 28, paddingTop: 8 }}>
       <AmountKeypad
         draft={amountDraft}
         onChange={(next) => {
           setAmountDraft(next);
           setError(null);
         }}
+        label={type === 'income' ? 'You receive' : type === 'transfer' ? 'You move' : 'You spend'}
+        showKeys={false}
       />
 
       {type !== 'transfer' ? (
         <>
-          <Text className="mt-4 text-sm font-medium text-ink-700 dark:text-ink-100">Category</Text>
+          <Text style={{ color: colors.muted, marginTop: 16 }}>Category</Text>
           <ChoiceRow
-            options={categories.map((category) => ({ id: category.id, label: category.name }))}
+            wrap
+            options={categories.map((category) => ({
+              id: category.id,
+              label: category.name,
+              icon: category.icon,
+              color: category.color,
+            }))}
             selectedId={categoryId}
             onSelect={(id) => {
               setCategoryId(id);
@@ -153,7 +160,7 @@ export function TransactionForm({ type, initial, submitLabel, onSubmit }: Props)
         </>
       ) : null}
 
-      <Text className="mt-4 text-sm font-medium text-ink-700 dark:text-ink-100">
+      <Text style={{ color: colors.muted, marginTop: 16 }}>
         {type === 'transfer' ? 'From' : 'Account'}
       </Text>
       <ChoiceRow
@@ -164,7 +171,7 @@ export function TransactionForm({ type, initial, submitLabel, onSubmit }: Props)
 
       {type === 'transfer' ? (
         <>
-          <Text className="mt-4 text-sm font-medium text-ink-700 dark:text-ink-100">To</Text>
+          <Text style={{ color: colors.muted, marginTop: 16 }}>To</Text>
           <ChoiceRow
             options={selectableAccounts.map((account) => ({ id: account.id, label: account.name }))}
             selectedId={destinationId}
@@ -173,21 +180,40 @@ export function TransactionForm({ type, initial, submitLabel, onSubmit }: Props)
         </>
       ) : null}
 
-      <Text className="mt-4 text-sm font-medium text-ink-700 dark:text-ink-100">Date</Text>
-      <DateStepper value={date} onChange={setDate} />
+      <Text style={{ color: colors.muted, marginTop: 16 }}>Date</Text>
+      <View style={{ marginTop: 8 }}>
+        <DateStepper value={date} onChange={setDate} />
+      </View>
 
-      <Text className="mt-4 text-sm font-medium text-ink-700 dark:text-ink-100">Note</Text>
       <TextInput
         value={note}
         onChangeText={setNote}
-        placeholder="Optional"
-        placeholderTextColor="#5C6570"
-        className="mt-2 rounded-2xl bg-white px-4 py-3 text-base text-ink-900 dark:bg-ink-700 dark:text-ink-50"
+        placeholder="Add a note (optional)"
+        placeholderTextColor={colors.muted}
+        style={{
+          marginTop: 14,
+          backgroundColor: colors.card,
+          borderRadius: 18,
+          paddingHorizontal: 14,
+          paddingVertical: 14,
+          color: colors.ink,
+        }}
       />
 
       {error && !(error === 'Choose a category.' && categoryId) ? (
-        <Text className="mt-3 text-sm text-red-700 dark:text-red-300">{error}</Text>
+        <Text style={{ marginTop: 12, color: colors.danger }}>{error}</Text>
       ) : null}
+
+      <View style={{ marginTop: 16 }}>
+        <AmountKeypad
+          draft={amountDraft}
+          onChange={(next) => {
+            setAmountDraft(next);
+            setError(null);
+          }}
+          showDisplay={false}
+        />
+      </View>
 
       <Pressable
         disabled={saving}
@@ -212,9 +238,15 @@ export function TransactionForm({ type, initial, submitLabel, onSubmit }: Props)
             setSaving(false);
           }
         }}
-        className="mt-5 items-center rounded-full bg-peso py-4 dark:bg-peso-dark">
-        <Text className="font-semibold text-white dark:text-ink-900">
-          {saving ? 'Saving…' : submitLabel}
+        style={{
+          marginTop: 18,
+          backgroundColor: colors.black,
+          borderRadius: 999,
+          paddingVertical: 16,
+          alignItems: 'center',
+        }}>
+        <Text style={{ color: colors.card, fontWeight: '700' }}>
+          {saving ? 'Saving…' : `${submitLabel} ${formatPhp(centavos)}`}
         </Text>
       </Pressable>
     </ScrollView>

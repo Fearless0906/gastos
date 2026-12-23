@@ -1,46 +1,58 @@
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
-type Option = { id: string; label: string; color?: string };
+import { CategoryBadge } from '@/components/category-badge';
+import { useKubo } from '@/theme/use-kubo';
+
+type Option = { id: string; label: string; color?: string; icon?: string };
 
 type Props = {
   options: Option[];
   selectedId: string | null;
   onSelect: (id: string) => void;
+  wrap?: boolean;
 };
 
-export function ChoiceRow({ options, selectedId, onSelect }: Props) {
+export function ChoiceRow({ options, selectedId, onSelect, wrap = false }: Props) {
+  const { colors } = useKubo();
+
+  const chips = options.map((option) => {
+    const selected = option.id === selectedId;
+    return (
+      <Pressable
+        key={option.id}
+        onPress={() => onSelect(option.id)}
+        style={{
+          marginRight: wrap ? 0 : 8,
+          borderRadius: 999,
+          paddingHorizontal: 12,
+          paddingVertical: 8,
+          backgroundColor: selected ? colors.cream : colors.card,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 6,
+        }}>
+        {option.icon || option.color ? (
+          <CategoryBadge name={option.label} icon={option.icon} size={18} />
+        ) : null}
+        <Text
+          style={{
+            color: colors.ink,
+            fontSize: 13,
+            fontWeight: selected ? '700' : '500',
+          }}>
+          {option.label}
+        </Text>
+      </Pressable>
+    );
+  });
+
+  if (wrap) {
+    return <View style={{ marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{chips}</View>;
+  }
+
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mt-2">
-      {options.map((option) => {
-        const selected = option.id === selectedId;
-        return (
-          <Pressable
-            key={option.id}
-            onPress={() => onSelect(option.id)}
-            className={`mr-2 rounded-full border px-3 py-2 ${
-              selected
-                ? 'border-peso bg-peso dark:border-peso-dark dark:bg-peso-dark'
-                : 'border-ink-100 bg-white dark:border-ink-700 dark:bg-ink-900'
-            }`}>
-            <View className="flex-row items-center">
-              {option.color ? (
-                <View
-                  className="mr-2 h-3 w-3 rounded-full"
-                  style={{ backgroundColor: option.color }}
-                />
-              ) : null}
-              <Text
-                className={`text-sm ${
-                  selected
-                    ? 'font-semibold text-white dark:text-ink-900'
-                    : 'text-ink-900 dark:text-ink-50'
-                }`}>
-                {option.label}
-              </Text>
-            </View>
-          </Pressable>
-        );
-      })}
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8 }}>
+      {chips}
     </ScrollView>
   );
 }

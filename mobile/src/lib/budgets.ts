@@ -119,7 +119,7 @@ export function budgetWarning(spent: number, budgetAmount: number): BudgetWarnin
 
 export function budgetWarningLabel(warning: BudgetWarning): string {
   if (warning === 'over') {
-    return 'Over budget';
+    return 'Limit reached';
   }
   if (warning === 'near') {
     return 'Near limit';

@@ -105,7 +105,7 @@ export function LockProvider({ children }: { children: ReactNode }) {
       return;
     }
     const result = await LocalAuthentication.authenticateAsync({
-      promptMessage: 'Unlock Gastos',
+      promptMessage: 'Unlock Kubo',
       cancelLabel: 'Use PIN',
       disableDeviceFallback: true,
     });
@@ -166,15 +166,22 @@ export function LockProvider({ children }: { children: ReactNode }) {
   );
 
   if (!ready) {
-    return <LoadingState label="Opening Gastos" />;
+    return <LoadingState label="Opening Kubo" />;
   }
 
   return (
     <LockContext.Provider value={value}>
       {locked ? (
-        <View className="flex-1 items-center justify-center bg-ink-50 px-6 dark:bg-ink-900">
-          <Text className="text-2xl font-semibold text-ink-900 dark:text-ink-50">Gastos is locked</Text>
-          <Text className="mt-2 text-center text-sm text-ink-700 dark:text-ink-100">
+        <View
+          style={{
+            flex: 1,
+            alignItems: 'center',
+            justifyContent: 'center',
+            paddingHorizontal: 24,
+            backgroundColor: '#D5E3F4',
+          }}>
+          <Text style={{ color: '#161616', fontSize: 24, fontWeight: '800' }}>Kubo is locked</Text>
+          <Text style={{ marginTop: 8, textAlign: 'center', color: '#6F6A62' }}>
             Unlock with biometrics or your PIN.
           </Text>
           <TextInput
@@ -187,21 +194,36 @@ export function LockProvider({ children }: { children: ReactNode }) {
             onSubmitEditing={() => {
               void unlockWithPin();
             }}
-            className="mt-6 w-full rounded-2xl bg-white px-4 py-3 text-center text-lg text-ink-900 dark:bg-ink-700 dark:text-ink-50"
+            style={{
+              marginTop: 24,
+              width: '100%',
+              backgroundColor: '#FFFFFF',
+              borderRadius: 18,
+              paddingHorizontal: 16,
+              paddingVertical: 12,
+              textAlign: 'center',
+              fontSize: 18,
+              color: '#161616',
+            }}
           />
-          {error ? <Text className="mt-2 text-sm text-red-700">{error}</Text> : null}
+          {error ? <Text style={{ marginTop: 8, color: '#C0392B' }}>{error}</Text> : null}
           <Pressable
             onPress={() => {
               void unlockWithPin();
             }}
-            className="mt-4 w-full items-center rounded-full bg-peso py-3 dark:bg-peso-dark">
-            <Text className="font-semibold text-white dark:text-ink-900">Unlock</Text>
+            style={{
+              marginTop: 16,
+              width: '100%',
+              alignItems: 'center',
+              backgroundColor: '#111111',
+              borderRadius: 999,
+              paddingVertical: 12,
+            }}>
+            <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>Unlock</Text>
           </Pressable>
           {settings.biometrics && biometricsAvailable ? (
-            <Pressable onPress={() => void unlockWithBiometrics()} className="mt-3">
-              <Text className="text-sm font-medium text-peso dark:text-peso-dark">
-                Use biometrics
-              </Text>
+            <Pressable onPress={() => void unlockWithBiometrics()} style={{ marginTop: 12 }}>
+              <Text style={{ color: '#161616', fontWeight: '600' }}>Use biometrics</Text>
             </Pressable>
           ) : null}
         </View>

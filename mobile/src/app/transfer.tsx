@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { View } from 'react-native';
 
+import { NestedHeader } from '@/components/app-header';
+import { ScreenBackground } from '@/components/screen-background';
 import { StatusBanners } from '@/components/status-banners';
 import { TransactionForm } from '@/components/transaction-form';
 import { saveTransaction, setLastAccountId } from '@/db/repo';
@@ -12,11 +13,12 @@ export default function AddTransferScreen() {
   const invalidate = useInvalidateLedger();
 
   return (
-    <View className="flex-1 bg-ink-50 dark:bg-ink-900">
+    <ScreenBackground>
+      <NestedHeader title="Add transfer" />
       <StatusBanners />
       <TransactionForm
         type="transfer"
-        submitLabel="Save transfer"
+        submitLabel="Save"
         onSubmit={async (input) => {
           await saveTransaction(db, { type: 'transfer', ...input });
           await setLastAccountId(db, input.account);
@@ -24,6 +26,6 @@ export default function AddTransferScreen() {
           router.back();
         }}
       />
-    </View>
+    </ScreenBackground>
   );
 }

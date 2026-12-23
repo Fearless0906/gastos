@@ -4,12 +4,14 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput } from 'react-native';
 import { z } from 'zod';
 
+import { NestedHeader } from '@/components/app-header';
 import { ChoiceRow } from '@/components/choice-row';
 import { DateStepper } from '@/components/date-stepper';
 import { LoadingState, MessageState } from '@/components/screen-state';
+import { ScreenBackground } from '@/components/screen-background';
 import { StatusBanners } from '@/components/status-banners';
 import { getRecurringTransaction, listAccounts, listCategories, saveRecurringTransaction } from '@/db/repo';
 import { useInvalidateLedger } from '@/hooks/use-invalidate';
@@ -113,7 +115,8 @@ export default function BillFormScreen() {
   const categories = (categoriesQuery.data ?? []).filter((row) => row.type === 'expense');
 
   return (
-    <View className="flex-1 bg-ink-50 dark:bg-ink-900">
+    <ScreenBackground>
+      <NestedHeader title="Bill" />
       <StatusBanners />
       <ScrollView className="flex-1 px-4" contentContainerClassName="pb-8 pt-3">
         <Text className="text-sm font-medium text-ink-700 dark:text-ink-100">Amount</Text>
@@ -188,10 +191,10 @@ export default function BillFormScreen() {
           onPress={() => {
             void form.handleSubmit((values) => mutation.mutate(values))();
           }}
-          className="mt-6 items-center rounded-full bg-peso py-4 dark:bg-peso-dark">
-          <Text className="font-semibold text-white dark:text-ink-900">Save bill</Text>
+          className="mt-6 items-center rounded-full bg-black py-4">
+          <Text className="font-semibold text-white">Save bill</Text>
         </Pressable>
       </ScrollView>
-    </View>
+    </ScreenBackground>
   );
 }

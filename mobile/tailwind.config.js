@@ -16,6 +16,10 @@ module.exports = {
           DEFAULT: '#1F6B4A',
           dark: '#7DCAA3',
         },
+        kubo: {
+          cream: '#F3E4B5',
+          gold: '#C4A15A',
+        },
       },
     },
   },

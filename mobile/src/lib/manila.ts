@@ -112,6 +112,39 @@ export function formatDayHeading(isoDate: string, today: string): string {
   return label;
 }
 
+export function formatNumericDate(isoDate: string): string {
+  const { year, month, day } = parseIsoDate(isoDate);
+  return `${month.toString().padStart(2, '0')}/${day.toString().padStart(2, '0')}/${year}`;
+}
+
+export function formatShortMonthDay(isoDate: string): string {
+  const { year, month, day } = parseIsoDate(isoDate);
+  return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString('en-PH', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+export function formatDayGroupHeading(isoDate: string, today: string): string {
+  const short = formatShortMonthDay(isoDate);
+  if (isoDate === today) {
+    return `Today, ${short}`;
+  }
+  if (isoDate === shiftIsoDate(today, -1)) {
+    return `Yesterday, ${short}`;
+  }
+  return formatDayHeading(isoDate, today);
+}
+
+export function daysUntil(isoDate: string, today: string): number {
+  const start = parseIsoDate(today);
+  const end = parseIsoDate(isoDate);
+  const from = Date.UTC(start.year, start.month - 1, start.day);
+  const to = Date.UTC(end.year, end.month - 1, end.day);
+  return Math.round((to - from) / 86_400_000);
+}
+
 export function nowIso(): string {
   return new Date().toISOString();
 }

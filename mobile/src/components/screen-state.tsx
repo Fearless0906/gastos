@@ -9,23 +9,47 @@ type Props = {
 
 export function LoadingState({ label = 'Loading' }: { label?: string }) {
   return (
-    <View className="flex-1 items-center justify-center bg-ink-50 px-6 dark:bg-ink-900">
-      <ActivityIndicator />
-      <Text className="mt-3 text-base text-ink-700 dark:text-ink-100">{label}</Text>
+    <View
+      style={{
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingHorizontal: 24,
+        backgroundColor: '#D5E3F4',
+      }}>
+      <ActivityIndicator color="#161616" />
+      <Text style={{ marginTop: 12, color: '#6F6A62', fontSize: 16 }}>{label}</Text>
     </View>
   );
 }
 
 export function MessageState({ title, message, actionLabel, onAction }: Props) {
   return (
-    <View className="flex-1 items-center justify-center bg-ink-50 px-6 dark:bg-ink-900">
-      <Text className="text-center text-xl font-semibold text-ink-900 dark:text-ink-50">{title}</Text>
-      <Text className="mt-2 text-center text-base text-ink-700 dark:text-ink-100">{message}</Text>
+    <View
+      style={{
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingHorizontal: 24,
+        backgroundColor: '#D5E3F4',
+      }}>
+      <Text style={{ color: '#161616', fontSize: 20, fontWeight: '700', textAlign: 'center' }}>
+        {title}
+      </Text>
+      <Text style={{ marginTop: 8, color: '#6F6A62', fontSize: 16, textAlign: 'center' }}>
+        {message}
+      </Text>
       {actionLabel && onAction ? (
         <Pressable
           onPress={onAction}
-          className="mt-5 rounded-full bg-peso px-5 py-3 dark:bg-peso-dark">
-          <Text className="text-base font-semibold text-white dark:text-ink-900">{actionLabel}</Text>
+          style={{
+            marginTop: 20,
+            backgroundColor: '#111111',
+            borderRadius: 999,
+            paddingHorizontal: 20,
+            paddingVertical: 12,
+          }}>
+          <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{actionLabel}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -37,8 +61,8 @@ export function OfflineBanner({ visible }: { visible: boolean }) {
     return null;
   }
   return (
-    <View className="bg-ink-100 px-4 py-2 dark:bg-ink-700">
-      <Text className="text-center text-sm text-ink-900 dark:text-ink-50">
+    <View style={{ backgroundColor: '#F6E7B8', paddingHorizontal: 16, paddingVertical: 8 }}>
+      <Text style={{ textAlign: 'center', color: '#161616', fontSize: 13 }}>
         Offline — changes stay on this device
       </Text>
     </View>
