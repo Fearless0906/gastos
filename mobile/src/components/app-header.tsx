@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { ScalePress } from '@/components/motion';
 import { formatMonthLabel, manilaToday } from '@/lib/manila';
 import { useKubo } from '@/theme/use-kubo';
 import { useThemePreference } from '@/theme/theme-provider';
@@ -12,7 +13,7 @@ export function AppearancePill() {
   const label = resolved === 'dark' ? 'Dark' : 'Normal';
 
   return (
-    <Pressable
+    <ScalePress
       onPress={() => setPreference(resolved === 'dark' ? 'light' : 'dark')}
       style={{
         backgroundColor: colors.card,
@@ -25,7 +26,7 @@ export function AppearancePill() {
       }}>
       <Text style={{ color: colors.ink, fontWeight: '600', fontSize: 13 }}>{label}</Text>
       <Text style={{ color: colors.muted, fontSize: 11 }}>▾</Text>
-    </Pressable>
+    </ScalePress>
   );
 }
 
@@ -69,7 +70,7 @@ export function AppHeader({
         )}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <AppearancePill />
-          <Pressable
+          <ScalePress
             onPress={() => router.push('/bills')}
             style={{
               width: 36,
@@ -80,8 +81,8 @@ export function AppHeader({
               justifyContent: 'center',
             }}>
             <Icon name="bell" color={colors.ink} size={18} />
-          </Pressable>
-          <Pressable
+          </ScalePress>
+          <ScalePress
             onPress={() => router.push('/settings')}
             style={{
               width: 36,
@@ -92,7 +93,7 @@ export function AppHeader({
               justifyContent: 'center',
             }}>
             <Icon name="settings" color={colors.ink} size={18} />
-          </Pressable>
+          </ScalePress>
         </View>
       </View>
       {showBrand && title ? (
@@ -116,7 +117,7 @@ export function NestedHeader({ title }: { title: string }) {
         alignItems: 'center',
         justifyContent: 'space-between',
       }}>
-      <Pressable
+      <ScalePress
         onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
         style={{
           width: 36,
@@ -127,7 +128,7 @@ export function NestedHeader({ title }: { title: string }) {
           justifyContent: 'center',
         }}>
         <Icon name="back" color={colors.ink} size={18} />
-      </Pressable>
+      </ScalePress>
       <Text style={{ color: colors.ink, fontSize: 18, fontWeight: '700' }}>{title}</Text>
       <AppearancePill />
     </View>

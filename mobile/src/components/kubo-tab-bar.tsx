@@ -1,8 +1,17 @@
 import { router, usePathname } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Text, View } from 'react-native';
+import Animated, {
+  Easing,
+  interpolateColor,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
+import { ScalePress } from '@/components/motion';
 import { useKubo } from '@/theme/use-kubo';
 
 const TABS = [
@@ -31,27 +40,40 @@ export function KuboTabBar() {
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
   const { colors } = useKubo();
+  const [pending, setPending] = useState<{ from: string; href: string } | null>(null);
+  const activePath = pending && pending.from === pathname ? pending.href : pathname;
   const hide =
     pathname.startsWith('/add') ||
     pathname.startsWith('/bills') ||
     pathname.startsWith('/settings');
+  const translateY = useSharedValue(hide ? 90 : 0);
+  const opacity = useSharedValue(hide ? 0 : 1);
 
-  if (hide) {
-    return null;
-  }
+  useEffect(() => {
+    translateY.value = withTiming(hide ? 90 : 0, { duration: 240, easing: Easing.out(Easing.cubic) });
+    opacity.value = withTiming(hide ? 0 : 1, { duration: 200 });
+  }, [hide, opacity, translateY]);
+
+  const barStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+    transform: [{ translateY: translateY.value }],
+  }));
 
   return (
-    <View
-      pointerEvents="box-none"
-      style={{
-        position: 'absolute',
-        left: 0,
-        right: 0,
-        bottom: 0,
-        paddingBottom: Math.max(insets.bottom, 12),
-        paddingHorizontal: 16,
-        alignItems: 'center',
-      }}>
+    <Animated.View
+      pointerEvents={hide ? 'none' : 'box-none'}
+      style={[
+        {
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          paddingBottom: Math.max(insets.bottom, 12),
+          paddingHorizontal: 16,
+          alignItems: 'center',
+        },
+        barStyle,
+      ]}>
       <View style={{ width: '100%', maxWidth: 398, position: 'relative' }}>
         <View
           style={{
@@ -63,18 +85,36 @@ export function KuboTabBar() {
             alignItems: 'center',
           }}>
           {TABS.slice(0, 2).map((tab) => (
-            <TabButton key={tab.href} tab={tab} focused={tab.match(pathname)} colors={colors} />
+            <TabButton
+              key={tab.href}
+              tab={tab}
+              focused={tab.match(activePath)}
+              colors={colors}
+              onPress={() => {
+                setPending({ from: pathname, href: tab.href });
+                router.push(tab.href);
+              }}
+            />
           ))}
           <View style={{ width: 64 }} />
           {TABS.slice(2).map((tab) => (
-            <TabButton key={tab.href} tab={tab} focused={tab.match(pathname)} colors={colors} />
+            <TabButton
+              key={tab.href}
+              tab={tab}
+              focused={tab.match(activePath)}
+              colors={colors}
+              onPress={() => {
+                setPending({ from: pathname, href: tab.href });
+                router.push(tab.href);
+              }}
+            />
           ))}
         </View>
-        <Pressable
+        <ScalePress
           onPress={() => router.push('/add')}
+          scaleTo={0.9}
           style={{
             position: 'absolute',
-            alignSelf: 'center',
             top: -16,
             width: 56,
             height: 56,
@@ -86,9 +126,9 @@ export function KuboTabBar() {
             marginLeft: -28,
           }}>
           <Icon name="plus" color="#111111" size={26} />
-        </Pressable>
+        </ScalePress>
       </View>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -96,32 +136,58 @@ function TabButton({
   tab,
   focused,
   colors,
+  onPress,
 }: {
   tab: (typeof TABS)[number];
   focused: boolean;
   colors: { cream: string; tabInactive: string };
+  onPress: () => void;
 }) {
+  const highlight = useSharedValue(focused ? 1 : 0);
+
+  useEffect(() => {
+    highlight.value = withTiming(focused ? 1 : 0, { duration: 180, easing: Easing.out(Easing.cubic) });
+  }, [focused, highlight]);
+
+  const pillStyle = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(highlight.value, [0, 1], ['transparent', colors.cream]),
+    transform: [{ scale: 0.94 + highlight.value * 0.06 }],
+    opacity: 0.72 + highlight.value * 0.28,
+  }));
+
   return (
-    <Pressable
-      onPress={() => router.push(tab.href)}
+    <ScalePress
+      onPress={onPress}
       style={{
         flex: 1,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: focused ? colors.cream : 'transparent',
         borderRadius: 22,
         paddingVertical: 8,
       }}>
-      <Icon name={tab.icon} color={focused ? '#111111' : colors.tabInactive} size={18} />
-      <Text
-        style={{
-          marginTop: 2,
-          fontSize: 11,
-          fontWeight: focused ? '700' : '500',
-          color: focused ? '#111111' : colors.tabInactive,
-        }}>
-        {tab.label}
-      </Text>
-    </Pressable>
+      <Animated.View
+        style={[
+          {
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderRadius: 22,
+            paddingVertical: 8,
+            paddingHorizontal: 10,
+            minWidth: 64,
+          },
+          pillStyle,
+        ]}>
+        <Icon name={tab.icon} color={focused ? '#111111' : colors.tabInactive} size={18} />
+        <Text
+          style={{
+            marginTop: 2,
+            fontSize: 11,
+            fontWeight: focused ? '700' : '500',
+            color: focused ? '#111111' : colors.tabInactive,
+          }}>
+          {tab.label}
+        </Text>
+      </Animated.View>
+    </ScalePress>
   );
 }

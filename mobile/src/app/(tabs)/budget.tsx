@@ -6,6 +6,7 @@ import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 're
 import { AppHeader } from '@/components/app-header';
 import { CategoryBadge } from '@/components/category-badge';
 import { Icon } from '@/components/icon';
+import { ScalePress } from '@/components/motion';
 import { ProgressBar } from '@/components/progress-bar';
 import { LoadingState, MessageState } from '@/components/screen-state';
 import { ScreenBackground } from '@/components/screen-background';
@@ -173,7 +174,7 @@ export default function BudgetScreen() {
               {formatPhpCompact(spentTotal)} / {formatPhpCompact(budgetTotal)} spent
             </Text>
           </View>
-          <Pressable
+          <ScalePress
             onPress={() => copyMutation.mutate()}
             disabled={copyMutation.isPending}
             style={{
@@ -189,7 +190,7 @@ export default function BudgetScreen() {
             <Text style={{ color: colors.ink, fontWeight: '600', fontSize: 13 }}>
               {copyMutation.isPending ? 'Copying…' : 'Copy last month'}
             </Text>
-          </Pressable>
+          </ScalePress>
         </View>
         {copied ? (
           <Text style={{ marginTop: 10, color: colors.success }}>{copied}</Text>
@@ -270,7 +271,7 @@ export default function BudgetScreen() {
                       color: colors.ink,
                     }}
                   />
-                  <Pressable
+                  <ScalePress
                     onPress={() => saveMutation.mutate(category.id)}
                     style={{
                       marginTop: 10,
@@ -282,7 +283,7 @@ export default function BudgetScreen() {
                     <Text style={{ color: colors.card, fontWeight: '700' }}>
                       {existing ? 'Update budget' : 'Save budget'}
                     </Text>
-                  </Pressable>
+                  </ScalePress>
                 </View>
               ) : null}
             </Pressable>

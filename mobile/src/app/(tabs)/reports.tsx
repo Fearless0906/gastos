@@ -3,6 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 
 import { AppHeader } from '@/components/app-header';
+import { GrowBar } from '@/components/motion';
 import { ProgressBar } from '@/components/progress-bar';
 import { LoadingState, MessageState } from '@/components/screen-state';
 import { ScreenBackground } from '@/components/screen-background';
@@ -163,13 +164,10 @@ export default function ReportsScreen() {
                   <Text style={{ color: colors.muted, fontSize: 11, marginBottom: 6 }}>
                     {formatPhpThousands(row.amount).replace('₱', '')}
                   </Text>
-                  <View
-                    style={{
-                      width: '100%',
-                      height,
-                      borderRadius: 10,
-                      backgroundColor: current ? colors.gold : colors.goldSoft,
-                    }}
+                  <GrowBar
+                    height={height}
+                    delay={index * 60}
+                    color={current ? colors.gold : colors.goldSoft}
                   />
                   <Text style={{ color: colors.muted, fontSize: 12, marginTop: 6 }}>{label}</Text>
                 </View>

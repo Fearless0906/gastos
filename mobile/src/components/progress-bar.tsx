@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import type { BudgetWarning } from '@/lib/budgets';
 import { useKubo } from '@/theme/use-kubo';
@@ -15,6 +17,15 @@ export function ProgressBar({ percent, warning, color }: Props) {
   const fill =
     color ??
     (warning === 'over' ? colors.danger : warning === 'near' ? colors.brown : colors.black);
+  const progress = useSharedValue(0);
+
+  useEffect(() => {
+    progress.value = withTiming(width, { duration: 520, easing: Easing.out(Easing.cubic) });
+  }, [progress, width]);
+
+  const fillStyle = useAnimatedStyle(() => ({
+    width: `${progress.value}%`,
+  }));
 
   return (
     <View
@@ -24,7 +35,9 @@ export function ProgressBar({ percent, warning, color }: Props) {
         backgroundColor: colors.line,
         overflow: 'hidden',
       }}>
-      <View style={{ height: 10, width: `${width}%`, borderRadius: 999, backgroundColor: fill }} />
+      <Animated.View
+        style={[{ height: 10, borderRadius: 999, backgroundColor: fill }, fillStyle]}
+      />
     </View>
   );
 }

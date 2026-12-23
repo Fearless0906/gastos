@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { FadeInView } from '@/components/motion';
 import { useKubo } from '@/theme/use-kubo';
 
 export function ScreenBackground({
@@ -17,16 +18,18 @@ export function ScreenBackground({
 
   return (
     <LinearGradient colors={[...colors.gradient]} style={{ flex: 1 }}>
-      <View
-        style={{
-          flex: 1,
-          paddingTop: padded ? insets.top : 0,
-          width: '100%',
-          maxWidth: 430,
-          alignSelf: 'center',
-        }}>
-        {children}
-      </View>
+      <FadeInView>
+        <View
+          style={{
+            flex: 1,
+            paddingTop: padded ? insets.top : 0,
+            width: '100%',
+            maxWidth: 430,
+            alignSelf: 'center',
+          }}>
+          {children}
+        </View>
+      </FadeInView>
     </LinearGradient>
   );
 }

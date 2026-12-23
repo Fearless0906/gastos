@@ -1,4 +1,5 @@
 import '../../global.css';
+import 'react-native-reanimated';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
@@ -61,9 +62,11 @@ function RootNavigator() {
       <Stack
         screenOptions={{
           headerShown: false,
+          animation: 'slide_from_right',
+          animationDuration: 280,
           contentStyle: { backgroundColor: colors.gradient[0] },
         }}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: 'fade' }} />
         <Stack.Screen name="accounts/index" />
         <Stack.Screen name="accounts/form" />
         <Stack.Screen name="categories/index" />

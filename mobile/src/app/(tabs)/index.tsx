@@ -5,6 +5,7 @@ import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 
 import { AppHeader } from '@/components/app-header';
 import { CategoryBadge } from '@/components/category-badge';
+import { ScalePress } from '@/components/motion';
 import { ProgressBar } from '@/components/progress-bar';
 import { LoadingState, MessageState } from '@/components/screen-state';
 import { ScreenBackground } from '@/components/screen-background';
@@ -216,7 +217,7 @@ export default function HomeScreen() {
         </View>
 
         <View style={{ flexDirection: 'row', gap: 12, marginTop: 16 }}>
-          <Pressable
+          <ScalePress
             onPress={() => router.push('/add')}
             style={{
               flex: 1,
@@ -226,8 +227,8 @@ export default function HomeScreen() {
               alignItems: 'center',
             }}>
             <Text style={{ color: colors.card, fontWeight: '700' }}>Add expense</Text>
-          </Pressable>
-          <Pressable
+          </ScalePress>
+          <ScalePress
             onPress={() => router.push('/budget')}
             style={{
               flex: 1,
@@ -237,7 +238,7 @@ export default function HomeScreen() {
               alignItems: 'center',
             }}>
             <Text style={{ color: colors.ink, fontWeight: '700' }}>View budget</Text>
-          </Pressable>
+          </ScalePress>
         </View>
 
         <View
@@ -355,7 +356,7 @@ export default function HomeScreen() {
           </View>
         ) : (
           upcoming.map((bill) => (
-            <Pressable
+            <ScalePress
               key={bill.id}
               onPress={() => router.push('/bills')}
               style={{
@@ -376,7 +377,7 @@ export default function HomeScreen() {
                 </View>
                 <Text style={{ color: colors.ink, fontWeight: '700' }}>{formatPhp(bill.amount)}</Text>
               </View>
-            </Pressable>
+            </ScalePress>
           ))
         )}
       </ScrollView>

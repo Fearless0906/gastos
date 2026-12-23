@@ -8,6 +8,7 @@ export default function TabsLayout() {
       tabBar={() => <KuboTabBar />}
       screenOptions={{
         headerShown: false,
+        animation: 'shift',
         tabBarStyle: { display: 'none' },
       }}>
       <Tabs.Screen name="index" options={{ title: 'Home' }} />

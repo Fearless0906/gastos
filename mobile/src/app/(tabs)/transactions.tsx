@@ -8,6 +8,7 @@ import { AppHeader } from '@/components/app-header';
 import { CategoryBadge } from '@/components/category-badge';
 import { ChoiceRow } from '@/components/choice-row';
 import { Icon } from '@/components/icon';
+import { ScalePress } from '@/components/motion';
 import { LoadingState, MessageState } from '@/components/screen-state';
 import { ScreenBackground } from '@/components/screen-background';
 import { StatusBanners } from '@/components/status-banners';
@@ -164,7 +165,7 @@ export default function TransactionsScreen() {
         />
 
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-          <Pressable
+          <ScalePress
             onPress={() => router.push('/income')}
             style={{
               flex: 1,
@@ -174,8 +175,8 @@ export default function TransactionsScreen() {
               alignItems: 'center',
             }}>
             <Text style={{ color: colors.ink, fontWeight: '600' }}>Add income</Text>
-          </Pressable>
-          <Pressable
+          </ScalePress>
+          <ScalePress
             onPress={() => router.push('/transfer')}
             style={{
               flex: 1,
@@ -185,8 +186,8 @@ export default function TransactionsScreen() {
               alignItems: 'center',
             }}>
             <Text style={{ color: colors.ink, fontWeight: '600' }}>Add transfer</Text>
-          </Pressable>
-          <Pressable
+          </ScalePress>
+          <ScalePress
             onPress={() => setShowMoreFilters((open) => !open)}
             style={{
               backgroundColor: colors.card,
@@ -195,7 +196,7 @@ export default function TransactionsScreen() {
               justifyContent: 'center',
             }}>
             <Text style={{ color: colors.ink, fontWeight: '600' }}>Filters</Text>
-          </Pressable>
+          </ScalePress>
         </View>
 
         {showMoreFilters ? (

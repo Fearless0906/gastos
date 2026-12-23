@@ -2,12 +2,13 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ScrollView, Text, TextInput, View } from 'react-native';
 
 import { NestedHeader } from '@/components/app-header';
 import { AmountKeypad } from '@/components/amount-keypad';
 import { ChoiceRow } from '@/components/choice-row';
 import { Icon } from '@/components/icon';
+import { ScalePress } from '@/components/motion';
 import { LoadingState, MessageState } from '@/components/screen-state';
 import { ScreenBackground } from '@/components/screen-background';
 import { StatusBanners } from '@/components/status-banners';
@@ -198,7 +199,7 @@ export default function AddExpenseScreen() {
           {QUICK_AMOUNTS.map((amount) => {
             const selected = amountDraft === amount;
             return (
-              <Pressable
+              <ScalePress
                 key={amount}
                 onPress={() => {
                   setAmountDraft(amount);
@@ -215,7 +216,7 @@ export default function AddExpenseScreen() {
                 <Text style={{ color: colors.ink, fontWeight: selected ? '700' : '500' }}>
                   ₱{amount}
                 </Text>
-              </Pressable>
+              </ScalePress>
             );
           })}
         </View>
@@ -225,7 +226,7 @@ export default function AddExpenseScreen() {
             <Text style={{ color: colors.muted, fontSize: 13, marginBottom: 6 }}>
               Account (last used)
             </Text>
-            <Pressable
+            <ScalePress
               onPress={() => setAccountOpen((open) => !open)}
               style={{
                 backgroundColor: colors.card,
@@ -240,7 +241,7 @@ export default function AddExpenseScreen() {
                 {selectedAccount?.name ?? 'Account'}
               </Text>
               <Text style={{ color: colors.muted }}>▾</Text>
-            </Pressable>
+            </ScalePress>
           </View>
           <View style={{ flex: 1 }}>
             <Text style={{ color: colors.muted, fontSize: 13, marginBottom: 6 }}>Date</Text>
@@ -328,7 +329,7 @@ export default function AddExpenseScreen() {
         />
       </View>
       <View style={{ paddingHorizontal: 20, paddingBottom: 16, paddingTop: 8 }}>
-        <Pressable
+        <ScalePress
           onPress={() => saveMutation.mutate()}
           disabled={saveMutation.isPending}
           style={{
@@ -340,7 +341,7 @@ export default function AddExpenseScreen() {
           <Text style={{ color: colors.card, fontWeight: '700', fontSize: 16 }}>
             {saveMutation.isPending ? 'Saving…' : `Save ${formatPhp(centavos)}`}
           </Text>
-        </Pressable>
+        </ScalePress>
       </View>
     </ScreenBackground>
   );
