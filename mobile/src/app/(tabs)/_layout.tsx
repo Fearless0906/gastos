@@ -37,6 +37,14 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
+          title: 'Home',
+          tabBarLabel: ({ focused }) => <TabLabel label="Home" focused={focused} />,
+          tabBarIcon: ({ focused }) => <TabIcon name="home" color={focused ? active : inactive} />,
+        }}
+      />
+      <Tabs.Screen
+        name="add"
+        options={{
           title: 'Add expense',
           tabBarLabel: ({ focused }) => <TabLabel label="Add" focused={focused} />,
           tabBarIcon: ({ focused }) => <TabIcon name="add" color={focused ? active : inactive} />,
@@ -49,6 +57,24 @@ export default function TabsLayout() {
           tabBarLabel: ({ focused }) => <TabLabel label="Transactions" focused={focused} />,
           tabBarIcon: ({ focused }) => (
             <TabIcon name="transactions" color={focused ? active : inactive} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="budget"
+        options={{
+          title: 'Budget',
+          tabBarLabel: ({ focused }) => <TabLabel label="Budget" focused={focused} />,
+          tabBarIcon: ({ focused }) => <TabIcon name="budget" color={focused ? active : inactive} />,
+        }}
+      />
+      <Tabs.Screen
+        name="reports"
+        options={{
+          title: 'Reports',
+          tabBarLabel: ({ focused }) => <TabLabel label="Reports" focused={focused} />,
+          tabBarIcon: ({ focused }) => (
+            <TabIcon name="reports" color={focused ? active : inactive} />
           ),
         }}
       />

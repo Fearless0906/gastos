@@ -1,6 +1,6 @@
 # Gastos
 
-Personal expense tracker for Philippine pesos. Calendar dates use Asia/Manila. Phase 1 is local-only: the Expo app saves to SQLite on the device. Django holds the same data model for later API and sync work.
+Personal expense tracker for Philippine pesos. Calendar dates use Asia/Manila. Phases 1 and 2 are local-only: the Expo app saves to SQLite on the device. Django holds the same data model for later API and sync work.
 
 ## What phase 1 includes
 
@@ -12,7 +12,15 @@ Personal expense tracker for Philippine pesos. Calendar dates use Asia/Manila. P
 - Light and dark mode
 - Loading, empty, error, and offline states on these screens
 
-Home totals, budgets, reports, login, bills, CSV export, and app lock are later phases.
+## What phase 2 includes
+
+- Home: spent this month, budget left, safe to spend per day or the overspent amount, top categories, upcoming bills empty state, and recent transactions
+- Budget: monthly amount per category, progress bar, 80% and 100% warnings with text and icons, and copy last month
+- Reports: spending by category, a 6-month trend, and comparison with last month
+
+Safe to spend per day is `(total budget − spending in budgeted categories this month) / days left including today`, rounded half up to the nearest centavo. The daily figure is never shown below zero; Home shows the overspent amount instead. Transfers never count as spending. If this month has no budget, Home shows spent this month and asks you to set a budget.
+
+Login, bills, CSV export, and app lock are later phases.
 
 ## Windows setup
 

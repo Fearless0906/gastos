@@ -70,6 +70,30 @@ export function shiftIsoDate(isoDate: string, days: number): string {
   return `${yyyy}-${mm}-${dd}`;
 }
 
+export function shiftMonth(isoDate: string, months: number): string {
+  if (!Number.isInteger(months)) {
+    throw new Error('Month shift must be a whole number.');
+  }
+  const { year, month } = parseIsoDate(monthStart(isoDate));
+  const shifted = new Date(Date.UTC(year, month - 1 + months, 1));
+  const yyyy = shifted.getUTCFullYear().toString().padStart(4, '0');
+  const mm = (shifted.getUTCMonth() + 1).toString().padStart(2, '0');
+  return `${yyyy}-${mm}-01`;
+}
+
+export function previousMonth(isoDate: string): string {
+  return shiftMonth(isoDate, -1);
+}
+
+export function formatMonthLabel(isoDate: string): string {
+  const { year, month } = parseIsoDate(monthStart(isoDate));
+  return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString('en-PH', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
 export function formatDayHeading(isoDate: string, today: string): string {
   if (isoDate === today) {
     return 'Today';

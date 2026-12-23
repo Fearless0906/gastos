@@ -1,12 +1,14 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { ensureLocalOwner, getPreference, setPreference } from '@/db/migrate';
+import { lastMonthBudgetCopies } from '@/lib/budgets';
 import { createId } from '@/lib/ids';
-import { nowIso } from '@/lib/manila';
+import { monthStart, nowIso } from '@/lib/manila';
 import { requirePositiveCentavos } from '@/lib/money';
 import type {
   Account,
   AccountType,
+  Budget,
   Category,
   CategoryType,
   ThemePreference,
@@ -413,6 +415,164 @@ export async function restoreTransaction(db: SQLiteDatabase, id: string): Promis
     id,
     owner,
   );
+}
+
+export async function listBudgets(db: SQLiteDatabase, month?: string): Promise<Budget[]> {
+  const owner = await getOwnerId(db);
+  if (month) {
+    return db.getAllAsync<Budget>(
+      `SELECT * FROM budgets
+       WHERE owner = ? AND deleted_at IS NULL AND month = ?
+       ORDER BY month DESC`,
+      owner,
+      monthStart(month),
+    );
+  }
+  return db.getAllAsync<Budget>(
+    'SELECT * FROM budgets WHERE owner = ? AND deleted_at IS NULL ORDER BY month DESC',
+    owner,
+  );
+}
+
+export async function listAllBudgets(db: SQLiteDatabase): Promise<Budget[]> {
+  const owner = await getOwnerId(db);
+  return db.getAllAsync<Budget>('SELECT * FROM budgets WHERE owner = ?', owner);
+}
+
+export async function getBudget(db: SQLiteDatabase, id: string): Promise<Budget | null> {
+  const owner = await getOwnerId(db);
+  return db.getFirstAsync<Budget>('SELECT * FROM budgets WHERE owner = ? AND id = ?', owner, id);
+}
+
+export async function saveBudget(
+  db: SQLiteDatabase,
+  input: {
+    id?: string;
+    category: string;
+    month: string;
+    amount: number;
+  },
+): Promise<Budget> {
+  const owner = await getOwnerId(db);
+  const amount = requirePositiveCentavos(input.amount);
+  const month = monthStart(input.month);
+  if (!/^\d{4}-\d{2}-01$/.test(month)) {
+    throw new Error('Budget month must be the first day of the month.');
+  }
+  await assertCategoryUsable(db, input.category, 'expense', Boolean(input.id));
+
+  const timestamp = nowIso();
+  const existingForMonth = await db.getFirstAsync<Budget>(
+    `SELECT * FROM budgets
+     WHERE owner = ? AND category = ? AND month = ? AND deleted_at IS NULL`,
+    owner,
+    input.category,
+    month,
+  );
+
+  if (input.id) {
+    const existing = await getBudget(db, input.id);
+    if (!existing || existing.deleted_at) {
+      throw new Error('Budget not found.');
+    }
+    if (existingForMonth && existingForMonth.id !== input.id) {
+      throw new Error('That category already has a budget this month.');
+    }
+    await db.runAsync(
+      `UPDATE budgets SET category = ?, month = ?, amount = ?, updated_at = ?,
+        sync_status = 'pending' WHERE id = ? AND owner = ?`,
+      input.category,
+      month,
+      amount,
+      timestamp,
+      input.id,
+      owner,
+    );
+    const updated = await getBudget(db, input.id);
+    if (!updated) {
+      throw new Error('Budget not found.');
+    }
+    return updated;
+  }
+
+  if (existingForMonth) {
+    await db.runAsync(
+      `UPDATE budgets SET amount = ?, updated_at = ?, sync_status = 'pending'
+       WHERE id = ? AND owner = ?`,
+      amount,
+      timestamp,
+      existingForMonth.id,
+      owner,
+    );
+    const updated = await getBudget(db, existingForMonth.id);
+    if (!updated) {
+      throw new Error('Budget not found.');
+    }
+    return updated;
+  }
+
+  const id = createId();
+  await db.runAsync(
+    `INSERT INTO budgets (
+      id, owner, category, month, amount, created_at, updated_at, deleted_at, sync_status, last_synced_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, 'pending', NULL)`,
+    id,
+    owner,
+    input.category,
+    month,
+    amount,
+    timestamp,
+    timestamp,
+  );
+  const created = await getBudget(db, id);
+  if (!created) {
+    throw new Error('Could not save the budget.');
+  }
+  return created;
+}
+
+export async function softDeleteBudget(db: SQLiteDatabase, id: string): Promise<void> {
+  const owner = await getOwnerId(db);
+  const timestamp = nowIso();
+  await db.runAsync(
+    `UPDATE budgets SET deleted_at = ?, updated_at = ?, sync_status = 'pending'
+     WHERE id = ? AND owner = ? AND deleted_at IS NULL`,
+    timestamp,
+    timestamp,
+    id,
+    owner,
+  );
+}
+
+export async function copyLastMonthBudgets(db: SQLiteDatabase, currentMonth: string): Promise<number> {
+  const month = monthStart(currentMonth);
+  const all = await listAllBudgets(db);
+  const copies = lastMonthBudgetCopies(all, month);
+  if (copies.length === 0) {
+    throw new Error('No budgets from last month to copy.');
+  }
+  const categories = await listCategories(db, true);
+  const usable = new Set(
+    categories
+      .filter((category) => !category.deleted_at && category.type === 'expense')
+      .map((row) => row.id),
+  );
+  let copied = 0;
+  for (const copy of copies) {
+    if (!usable.has(copy.category)) {
+      continue;
+    }
+    await saveBudget(db, {
+      category: copy.category,
+      month,
+      amount: copy.amount,
+    });
+    copied += 1;
+  }
+  if (copied === 0) {
+    throw new Error('No budgets from last month to copy.');
+  }
+  return copied;
 }
 
 export async function getLastAccountId(db: SQLiteDatabase): Promise<string | null> {

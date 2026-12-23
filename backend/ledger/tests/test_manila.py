@@ -9,6 +9,8 @@ from ledger.manila import (
     manila_today,
     month_end,
     month_start,
+    previous_month,
+    shift_month,
     transaction_month,
 )
 
@@ -41,3 +43,8 @@ class ManilaMonthTests(SimpleTestCase):
         self.assertTrue(date_in_month(date(2026, 1, 31), date(2026, 1, 1)))
         self.assertFalse(date_in_month(date(2026, 2, 1), date(2026, 1, 1)))
         self.assertFalse(date_in_month(date(2025, 12, 31), date(2026, 1, 1)))
+
+    def test_shift_month_across_year_boundary(self):
+        self.assertEqual(previous_month(date(2026, 1, 15)), date(2025, 12, 1))
+        self.assertEqual(shift_month(date(2026, 12, 23), 1), date(2027, 1, 1))
+        self.assertEqual(shift_month(date(2026, 3, 31), -1), date(2026, 2, 1))

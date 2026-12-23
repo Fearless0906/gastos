@@ -5,6 +5,8 @@ export const queryKeys = {
   categoriesAll: ['categories', 'all'] as const,
   transactions: ['transactions'] as const,
   transactionsAll: ['transactions', 'all'] as const,
+  budgets: ['budgets'] as const,
+  budgetsAll: ['budgets', 'all'] as const,
   lastAccount: ['last-account'] as const,
   theme: ['theme'] as const,
 };

@@ -33,3 +33,13 @@ def transaction_month(transaction_date: date) -> date:
 def date_in_month(transaction_date: date, month: date) -> bool:
     start = month_start(month)
     return start <= transaction_date <= month_end(start)
+
+
+def shift_month(day: date, months: int) -> date:
+    month_index = day.year * 12 + (day.month - 1) + months
+    year, month = divmod(month_index, 12)
+    return date(year, month + 1, 1)
+
+
+def previous_month(day: date) -> date:
+    return shift_month(day, -1)

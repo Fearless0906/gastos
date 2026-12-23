@@ -3,9 +3,12 @@ import { describe, expect, it } from 'vitest';
 import {
   dateInMonth,
   daysLeftIncludingToday,
+  formatMonthLabel,
   manilaToday,
   monthEnd,
   monthStart,
+  previousMonth,
+  shiftMonth,
   transactionMonth,
 } from '@/lib/manila';
 
@@ -36,5 +39,15 @@ describe('Manila month boundaries', () => {
     expect(dateInMonth('2026-01-31', '2026-01-01')).toBe(true);
     expect(dateInMonth('2026-02-01', '2026-01-01')).toBe(false);
     expect(dateInMonth('2025-12-31', '2026-01-01')).toBe(false);
+  });
+
+  it('shifts months across year boundaries', () => {
+    expect(previousMonth('2026-01-15')).toBe('2025-12-01');
+    expect(shiftMonth('2026-12-23', 1)).toBe('2027-01-01');
+    expect(shiftMonth('2026-03-31', -1)).toBe('2026-02-01');
+  });
+
+  it('labels a Manila month without using the device time zone', () => {
+    expect(formatMonthLabel('2026-12-23')).toBe('December 2026');
   });
 });

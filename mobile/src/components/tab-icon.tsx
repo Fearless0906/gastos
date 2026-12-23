@@ -1,11 +1,23 @@
 import { View } from 'react-native';
 
 type Props = {
-  name: 'add' | 'transactions' | 'settings';
+  name: 'home' | 'add' | 'transactions' | 'budget' | 'reports' | 'settings';
   color: string;
 };
 
 export function TabIcon({ name, color }: Props) {
+  if (name === 'home') {
+    return (
+      <View className="h-6 w-6 items-center justify-center">
+        <View
+          className="h-3 w-3 rotate-45 border-l-2 border-t-2"
+          style={{ borderColor: color, marginBottom: -4 }}
+        />
+        <View className="h-3 w-4 border-2" style={{ borderColor: color }} />
+      </View>
+    );
+  }
+
   if (name === 'add') {
     return (
       <View className="h-6 w-6 items-center justify-center">
@@ -25,16 +37,32 @@ export function TabIcon({ name, color }: Props) {
     );
   }
 
+  if (name === 'budget') {
+    return (
+      <View className="h-6 w-6 flex-row items-end justify-center gap-0.5">
+        <View className="h-2 w-1.5 rounded-sm" style={{ backgroundColor: color }} />
+        <View className="h-4 w-1.5 rounded-sm" style={{ backgroundColor: color }} />
+        <View className="h-3 w-1.5 rounded-sm" style={{ backgroundColor: color }} />
+      </View>
+    );
+  }
+
+  if (name === 'reports') {
+    return (
+      <View className="h-6 w-6 items-center justify-center">
+        <View className="h-4 w-4 rounded-full border-2" style={{ borderColor: color }} />
+        <View
+          className="absolute h-2 w-0.5"
+          style={{ backgroundColor: color, transform: [{ rotate: '40deg' }] }}
+        />
+      </View>
+    );
+  }
+
   return (
     <View className="h-6 w-6 items-center justify-center">
-      <View
-        className="h-4 w-4 rounded-full border-2"
-        style={{ borderColor: color }}
-      />
-      <View
-        className="absolute h-1.5 w-1.5 rounded-full"
-        style={{ backgroundColor: color }}
-      />
+      <View className="h-4 w-4 rounded-full border-2" style={{ borderColor: color }} />
+      <View className="absolute h-1.5 w-1.5 rounded-full" style={{ backgroundColor: color }} />
     </View>
   );
 }
