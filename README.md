@@ -65,10 +65,10 @@ python -m pip install -r requirements.txt
 copy .env.example .env
 python manage.py migrate
 python manage.py test
-python manage.py runserver
+python manage.py runserver 0.0.0.0:8000
 ```
 
-The API listens at `http://127.0.0.1:8000/`. Local Django uses SQLite unless `POSTGRES_DB` is set in `.env`.
+The API listens at `http://127.0.0.1:8000/` on this computer, and on the LAN at port 8000 so a phone can reach it. Local Django uses SQLite unless `POSTGRES_DB` is set in `.env`. If Windows Firewall asks, allow Python on private networks.
 
 Leave `DJANGO_SECRET_KEY` in `.env` for local use. Do not commit `.env`.
 
@@ -99,7 +99,7 @@ npm install
 npx expo start
 ```
 
-`mobile/.env` sets `EXPO_PUBLIC_API_URL`. For a physical phone, use your computer's LAN address instead of `127.0.0.1`. For an Android emulator, use `http://10.0.2.2:8000`. Restart Expo after changing `.env`.
+`mobile/.env` sets `EXPO_PUBLIC_API_URL`. The default `http://127.0.0.1:8000` works for web. On a phone or emulator, Gastos rewrites that loopback address to the computer that is serving the app. Start Django with `0.0.0.0:8000` so the phone can connect. Restart Expo after changing `.env`.
 
 Then:
 

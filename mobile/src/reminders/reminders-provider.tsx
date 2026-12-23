@@ -21,7 +21,7 @@ export function RemindersProvider({ children }: { children: ReactNode }) {
     if (!billsQuery.data || !categoriesQuery.data) {
       return;
     }
-    void rescheduleBillReminders(billsQuery.data, categoriesQuery.data);
+    void rescheduleBillReminders(billsQuery.data, categoriesQuery.data).catch(() => undefined);
   }, [billsQuery.data, categoriesQuery.data]);
 
   return children;
